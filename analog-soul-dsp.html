@@ -1544,7 +1544,7 @@ canvas.tube-vis {
 /* ── Drag & Drop ── */
 .module[draggable=true] { cursor: grab; }
 .module[draggable=true]:active { cursor: grabbing; }
-.module.dragging  { opacity: 0.35; }
+/* 끄는 카드는 제자리에 그대로 — 반투명한 것은 브라우저가 그리는 끌기 그림뿐 */
 
 /* 드래그 핸들: 6점 그리드 패턴 */
 .drag-handle {
@@ -1578,17 +1578,14 @@ canvas.tube-vis {
 }
 #mod-master .drag-handle { display: none; }
 #mod-master > .module-header { border-left: none; padding-left: 14px; }
-/* 드롭 위치 표시선 */
-.drop-indicator {
-  width: 3px;
-  align-self: stretch;
-  min-height: 60px;
+/* 놓을 자리 — 카드 사이에 서는 막대(카드판 흐름 밖, body에 페이지 좌표로) */
+.drop-bar {
+  position: absolute;
+  z-index: 60;
   background: var(--amber);
   border-radius: 2px;
-  margin: 0 -1px;
   box-shadow: 0 0 8px var(--amber), 0 0 2px var(--amber);
   pointer-events: none;
-  flex-shrink: 0;
 }
 
 /* 문서로 나가는 이동 바 */
@@ -2163,7 +2160,6 @@ body::after, body::before { display: none; }          /* 주사선·네온 번�
 /* 카드 쌓기 — 4px 행으로 잘게 나누고 카드마다 제 높이만큼 차지한다(스크립트가 행 수를 정한다) */
 .dsp-grid.masonry { grid-auto-rows: 4px; row-gap: 0; }
 .dsp-grid.masonry > .module { margin-bottom: 16px; }
-.dsp-grid.masonry > .drop-indicator { grid-row-end: span 30; min-height: 0; }
 .module {
   position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-card);
   box-shadow: inset 0 1px 0 var(--hilite);
@@ -2576,10 +2572,6 @@ canvas.peq-vis.mon-vis { height: clamp(170px, 30vh, 280px); margin: 0; cursor: d
 .dsp-grid.tiles > .module > .module-body .slider-row input[type=range] { min-width: 0; }
 /* 꺼진 카드는 배경 — 본문은 inert(ui.js)로 비활성이 되어 휠이 화면을 굴리고, 색을 빼 물러난다. 제목줄(켜기 · 끌기 · 접기)은 그대로 */
 .dsp-grid > .module:not(.on):not(.hd-module) > .module-body { opacity: 0.7; filter: saturate(.4); }
-/* 끌어 옮기는 동안 — 자리 표시가 들어오면 끌던 카드는 빠지고 그 자리에 타일 크기 빈칸이 생긴다 */
-.dsp-grid.tiles:has(> .drop-indicator) > .module.dragging { display: none; }
-.dsp-grid.tiles > .drop-indicator { width: auto; height: var(--fx-tile-h, 350px); min-height: 0; margin: 0; align-self: start;
-  background: color-mix(in srgb, var(--amber) 7%, transparent); border: 2px dashed var(--amber); border-radius: 6px; box-shadow: none; }
 /* 놓은 카드가 화면 오른쪽 끝에서 출발하면 잠깐 화면 밖으로 삐져나가 페이지 가로 스크롤바가 깜빡였다.
    clip은 스크롤 상자를 만들지 않아 위에 붙는 막대(sticky)는 그대로 동작한다 */
 html, body { overflow-x: clip; }
@@ -2598,6 +2590,8 @@ html, body { overflow-x: clip; }
 .post-zone.empty { border-style: dashed; padding-top: 16px; padding-bottom: 16px; }
 .post-zone.deny { border-color: var(--danger-text); background: color-mix(in srgb, var(--red) 10%, var(--panel)); color: var(--danger-text); }
 .post-zone.deny .pz-title { color: var(--danger-text); }
+/* 끌어 온 VINYL · ATMOS를 놓으면 재생 단계 맨 앞 — 구역 테두리를 호박색으로 */
+.post-zone.aim { border-color: var(--amber); border-style: solid; background: color-mix(in srgb, var(--amber) 8%, var(--panel)); }
 .module.post-stage { box-shadow: inset 0 3px 0 var(--post); }
 .module.post-stage .module-name[data-pos]::before { background: var(--post); color: var(--panel); }
 /* 처리 위치 띠 — 제목줄 아래, 본문 밖이라 카드가 꺼져 있어도 누를 수 있다 */
@@ -9812,18 +9806,22 @@ drawTubeViz();
 
 
 <script>
-// ---- DSP Module Drag & Drop (line indicator) ----
+// ---- DSP Module Drag & Drop (카드는 가만히 · 사이 막대) ----
+// 끄는 동안 카드는 하나도 움직이지 않고, 브라우저가 그리는 반투명한 끌기 그림만 커서를 따라온다.
+// 놓을 자리는 카드 사이에 서는 막대로 보이고, 놓으면 원래 카드가 그 자리로 옮겨진다(미끄러짐은 디자인 층).
+// 판이 움직이지 않으니 같은 자리에서 판정이 바뀌지 않는다 — 3.1.18까지는 자리 표시(빈칸)가 따라다니며 카드들이 비켜 가,
+// 미끄러지는 카드가 커서 밑을 지나면 자리 표시가 되돌아가며 깜빡였다
 (function(){
   var grid = document.getElementById('dspGrid');
   if(!grid) return;
   var dragging = null;
-  var indicator = null, swapped = null;   // swapped: 방금 자리를 바꾼 카드
-  var lastRef = undefined; // 마지막 insertBefore 참조 캐시
+  var bar = null, ref;                     // ref: 이 노드 앞에 넣는다(null = 맨 끝, undefined = 옮기지 않음)
 
   // 재생 단계 — MASTER 뒤에는 VINYL · ATMOS만 놓을 수 있다(POST_MASTER_OK).
   // 디자인 층이 MASTER 바로 뒤에 '재생 단계' 표시(#postZone)를 둔다. 없으면 표시 없이 같은 규칙만 지킨다
   function zone(){ return document.getElementById('postZone'); }
   function deny(on){ var z = zone(); if (z) z.classList.toggle('deny', !!on); }
+  function aimZone(on){ var z = zone(); if (z) z.classList.toggle('aim', !!on); }
   function afterMaster(node){
     var m = document.getElementById('mod-master');
     return !!(m && node && node !== m && (m.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -9840,23 +9838,42 @@ drawTubeViz();
   }
   window.asdeSettleChain = settle;   // 불러오기 · 디자인 층도 같은 정리를 쓴다
 
-  function getIndicator(){
-    if(!indicator){
-      indicator = document.createElement('div');
-      indicator.className = 'drop-indicator';
+  // 자리 — 미끄러지는 중인 카드(놓은 직후)는 변형을 뺀 도착할 자리로 잰다
+  function settledRect(el){
+    var r = el.getBoundingClientRect(), t = getComputedStyle(el).transform;
+    if(!t || t === 'none' || typeof DOMMatrixReadOnly === 'undefined') return r;
+    var m = new DOMMatrixReadOnly(t);
+    return { left: r.left - m.m41, right: r.right - m.m41, top: r.top - m.m42, bottom: r.bottom - m.m42, width: r.width, height: r.height };
+  }
+  function inside(r, x, y){ return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
+  function under(x, y){
+    for(var c = grid.firstElementChild; c; c = c.nextElementSibling){
+      if(!c.offsetWidth || !(c.classList.contains('module') || c.classList.contains('post-zone'))) continue;
+      if(inside(settledRect(c), x, y)) return c;
     }
-    return indicator;
+    return null;
   }
+  function nextCard(n){ do n = n.nextElementSibling; while(n && !(n.classList.contains('module') || n.classList.contains('post-zone'))); return n; }
 
-  function removeIndicator(){
-    if(indicator && indicator.parentNode) indicator.parentNode.removeChild(indicator);
-    lastRef = undefined;
+  // 사이 막대 — 카드판 흐름 밖(body)에 페이지 좌표로 둔다. 가로로 나란한 카드 사이면 세로 막대, 한 줄에 한 장이면 가로 막대
+  function showBar(r, side){
+    if(!bar){ bar = document.createElement('div'); bar.className = 'drop-bar'; bar.setAttribute('aria-hidden', 'true'); }
+    if(!bar.parentNode) document.body.appendChild(bar);
+    var cs = getComputedStyle(grid), gx = parseFloat(cs.columnGap) || 14, gy = parseFloat(cs.rowGap) || gx, sx = window.scrollX, sy = window.scrollY;
+    if(side === 'L' || side === 'R'){
+      var x = side === 'L' ? r.left - gx / 2 : r.right + gx / 2;
+      bar.className = 'drop-bar v'; bar.style.left = (x - 2 + sx) + 'px'; bar.style.top = (r.top + sy) + 'px'; bar.style.width = '4px'; bar.style.height = r.height + 'px';
+    } else {
+      var y = side === 'T' ? r.top - gy / 2 : r.bottom + gy / 2;
+      bar.className = 'drop-bar h'; bar.style.left = (r.left + sx) + 'px'; bar.style.top = (y - 2 + sy) + 'px'; bar.style.width = r.width + 'px'; bar.style.height = '4px';
+    }
   }
-
-  function placeIndicator(refNode){
-    if(lastRef === refNode) return; // 같은 위치면 DOM 조작 생략 → 팔락거림 방지
-    lastRef = refNode;
-    grid.insertBefore(getIndicator(), refNode || null);
+  function hideBar(){ if(bar && bar.parentNode) bar.parentNode.removeChild(bar); }
+  function clear(){ hideBar(); deny(false); aimZone(false); ref = undefined; }
+  // 정한 자리가 지금 자리와 같으면(바로 앞 · 바로 뒤) 옮기지 않는다
+  function aimAt(r, side, before){
+    if(before === dragging || (dragging && nextCard(dragging) === before)) { hideBar(); aimZone(false); ref = undefined; return; }
+    aimZone(false); deny(false); showBar(r, side); ref = before;
   }
 
   // 헤더 pointerdown → 드래그 활성화 / 그 외 → 비활성. MASTER와 HD 복원 카드는 자리가 정해져 있어 끌지 않는다
@@ -9871,78 +9888,57 @@ drawTubeViz();
   grid.addEventListener('dragstart', function(e){
     var mod = e.target.closest('.module');
     if(!mod || mod.id === 'mod-master' || mod.id === 'mod-hd'){ e.preventDefault(); return; }
-    dragging = mod; swapped = null;
-    setTimeout(function(){ mod.classList.add('dragging'); }, 0);
+    dragging = mod; ref = undefined;
+    setTimeout(function(){ mod.classList.add('dragging'); }, 0);   // 끌기 그림을 뜬 뒤 표지만 단다(카드 모양은 그대로)
     e.dataTransfer.effectAllowed = 'move';
   });
 
   grid.addEventListener('dragend', function(){
-    removeIndicator();
-    deny(false);
+    clear();
     if(dragging){ dragging.classList.remove('dragging'); dragging = null; }
-    settle();
   });
 
   grid.addEventListener('dragover', function(e){
     e.preventDefault();
-    // indicator 위에서 발생한 이벤트는 무시 (팔락거림 핵심 원인)
-    if(e.target === indicator || (indicator && indicator.contains(e.target))) return;
-
     if(!dragging) return;
-    var ok = !!POST_MASTER_OK[dragging.id], master = document.getElementById('mod-master');
-    var skip = function (n) { while (n && (n === indicator || n === dragging)) n = n.nextSibling; return n; };
+    var x = e.clientX, y = e.clientY;
+    if(!(x || y)) return;                                       // 좌표가 없으면 지난 판정 그대로
+    var ok = !!POST_MASTER_OK[dragging.id], master = document.getElementById('mod-master'), z = zone();
+    var hit = under(x, y);
+    if(!hit) return;                                            // 카드 사이 틈 · 판 밖 — 막대 그대로
     // 재생 단계 표시 위 — 재생 단계의 맨 앞
-    var z = e.target.closest && e.target.closest('.post-zone');
-    if (z) {
-      if (!ok) { deny(true); return; }
-      deny(false); placeIndicator(skip(z.nextSibling) || null); return;
+    if(hit.classList.contains('post-zone')){
+      if(!ok){ hideBar(); aimZone(false); deny(true); ref = undefined; return; }
+      var first = nextCard(hit);
+      if(first === dragging){ hideBar(); aimZone(false); ref = undefined; return; }   // 이미 재생 단계 맨 앞
+      hideBar(); deny(false); aimZone(true); ref = first; return;
     }
-    var target = e.target.closest('.module');
-    if (target !== swapped) swapped = null;                    // 자리를 바꾼 카드를 벗어나면(빈틈 · 다른 카드) 다시 반응
-    if(!target || target === dragging || target.id === 'mod-hd' || target === swapped) return;
-
-    var rect = target.getBoundingClientRect();
-    var half = e.clientX >= rect.left + rect.width / 2;
-    // 놓을 자리 — 지금 자리(자리 표시, 없으면 끄는 카드)보다 뒤에 있는 카드 위로 들어가면 그 카드 뒤, 앞에 있는 카드면 그 카드 앞.
-    // 카드 어디에 올려도 이웃과 자리가 바뀐다. 예전에는 카드의 왼쪽 · 오른쪽 절반으로 갈라, 이웃 카드의 가까운 절반에 놓으면
-    // 원래 자리로 돌아가 타일 하나(400 px 남짓)의 반을 넘게 끌어야 옮겨졌다
-    var here = (indicator && indicator.parentNode) ? indicator : dragging;
-    var after = !!(here.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
-
-    // MASTER — 왼쪽 절반은 바로 앞, 오른쪽 절반은 재생 단계 맨 앞
-    if (target.id === 'mod-master') {
-      if (!half) { deny(false); placeIndicator(master); return; }
-      if (!ok) { deny(true); return; }
-      deny(false); placeIndicator(skip((zone() || master).nextSibling) || null); return;
+    if(hit.id === 'mod-hd') return;
+    var r = settledRect(hit), wide = r.width > grid.getBoundingClientRect().width * 0.6;
+    var after = wide ? y >= r.top + r.height / 2 : x >= r.left + r.width / 2;
+    var side = wide ? (after ? 'B' : 'T') : (after ? 'R' : 'L');
+    // MASTER — 왼쪽(위) 절반은 바로 앞, 오른쪽(아래) 절반은 재생 단계 맨 앞
+    if(hit === master){
+      if(!after){ aimAt(r, side, master); return; }
+      if(!ok){ hideBar(); aimZone(false); deny(true); ref = undefined; return; }
+      aimAt(r, side, z ? nextCard(z) : nextCard(master)); return;
     }
-    if (afterMaster(target) && !ok) { deny(true); return; }   // 재생 단계 안 — VINYL · ATMOS만
-    deny(false);
-
-    swapped = target;                                          // 바꾼 카드는 스프링으로 미끄러지는 동안 커서 밑에 남아 있어, 벗어날 때까지 다시 보지 않는다(되돌아가며 깜빡임)
-    if(!after){
-      placeIndicator(target);
-    } else {
-      // target 다음 형제 (indicator, dragging 건너뜀)
-      var next = target.nextSibling;
-      while(next && (next === indicator || next === dragging)) next = next.nextSibling;
-      placeIndicator(next || null);
-    }
+    if(afterMaster(hit) && !ok){ hideBar(); aimZone(false); deny(true); ref = undefined; return; }   // 재생 단계 안 — VINYL · ATMOS만
+    aimAt(r, side, after ? nextCard(hit) : hit);
   });
 
   grid.addEventListener('dragleave', function(e){
-    if(!grid.contains(e.relatedTarget)) { removeIndicator(); deny(false); }
+    if(!grid.contains(e.relatedTarget)) clear();
   });
 
   grid.addEventListener('drop', function(e){
     e.preventDefault();
-    if(indicator && indicator.parentNode === grid){
-      grid.insertBefore(dragging, indicator);
-    }
-    removeIndicator();
-    deny(false);
+    var go = dragging && ref !== undefined;
+    if(go) grid.insertBefore(dragging, ref);
+    clear();
     settle();
     // 바뀐 순서를 재생에 즉시 반영 (체인만 교체, 재생 위치는 유지)
-    if(typeof isPlaying !== 'undefined' && isPlaying) hotswapDSP();
+    if(go && typeof isPlaying !== 'undefined' && isPlaying) hotswapDSP();
   });
 })();
 </script>
@@ -12511,35 +12507,13 @@ drawTubeViz();
     if (first) glide(first);
   });
 
-  // 카드 끌어 옮기기 — 자리 표시(빈칸)가 옮겨지거나 사라질 때 다른 카드들이 같은 스프링으로 비켜 간다.
-  // 앱의 처리보다 먼저(capture) 자리를 재고, 앱이 자리 표시를 옮긴 뒤(bubble) 미끄러뜨린다.
-  // 끌던 카드는 빈칸이 있는 동안 빠져 있으므로 잰 자리에서 지운다(크기 0)
-  var dndFirst = null, grabX = 0, grabY = 0, ptrX = 0, ptrY = 0, endPtr = null;
-  function dndBefore() { dndFirst = spots(); }
-  function dndAfter() {
-    if (!dndFirst) return;
-    var f = dndFirst; dndFirst = null;
-    f.forEach(function (p, c) { if (c.classList.contains('dragging') && !c.offsetWidth) f.delete(c); });
-    glide(f);
-  }
-  // 잡은 지점 — 브라우저가 그리는 끌기 그림은 '커서 − 잡은 지점'에 놓인다
-  grid.addEventListener('dragstart', function (e) {
-    var card = e.target.closest && e.target.closest('.module'); if (!card) return;
-    var r = card.getBoundingClientRect(); grabX = e.clientX - r.left; grabY = e.clientY - r.top; ptrX = e.clientX; ptrY = e.clientY; endPtr = null;
-  }, true);
-  ['dragover', 'dragleave'].forEach(function (ev) {
-    grid.addEventListener(ev, function (e) { if (e.clientX || e.clientY) { ptrX = e.clientX; ptrY = e.clientY; } dndBefore(); }, true);
-    grid.addEventListener(ev, dndAfter);
-  });
-  grid.addEventListener('drop', function (e) { endPtr = (e.clientX || e.clientY) ? [e.clientX, e.clientY] : [ptrX, ptrY]; }, true);
-  // 끝날 때 — 옮긴 카드도 끌기 그림이 사라지는 그 자리(놓은 곳)에서 출발해 제자리로 스프링을 타고 들어간다.
-  // 취소했으면 마지막 커서 자리에서 원래 자리로 돌아간다
-  grid.addEventListener('dragend', function () {
-    var card = grid.querySelector(':scope > .module.dragging'), g = grid.getBoundingClientRect(), pt = endPtr || [ptrX, ptrY];
-    dndFirst = spots(); endPtr = null;
-    if (card) dndFirst.set(card, { x: pt[0] - grabX - g.left, y: pt[1] - grabY - g.top, t: performance.now() });
-  }, true);
-  grid.addEventListener('dragend', function () { dndAfter(); markOverflow(); });
+  // 카드 끌어 옮기기 — 끄는 동안 카드판은 그대로이고(앱이 사이 막대만 보인다), 놓으면 원래 카드가 제자리에서 새 자리로,
+  // 사이의 카드들이 한 칸씩 같은 스프링으로 미끄러진다. 앱이 카드를 옮기기 전(capture)에 자리를 재고, 옮긴 뒤(bubble) 미끄러뜨린다
+  var dndFirst = null;
+  grid.addEventListener('drop', function () { dndFirst = spots(); }, true);
+  // 재생 단계 구역의 '비어 있음'(더 높은 점선 상자)은 흐름 지도를 다시 그릴 때(한 프레임 뒤) 바뀌어, 그 아래로 옮긴 카드가 12px 튀었다 — 미끄러뜨리기 전에 바꾼다
+  grid.addEventListener('drop', function () { var f = dndFirst; dndFirst = null; zoneText(); if (f) glide(f); });
+  grid.addEventListener('dragend', function () { markOverflow(); });
 
   // 화면 스크롤 이어가기 — 켜진 카드 밖에서 휠을 굴리기 시작하면 휠이 0.4초 멈출 때까지 켜진 카드 본문이 휠을 받지 않게 비켜 둔다.
   // 화면이 올라가며 켜진 카드가 커서 밑으로 지나가도 화면 스크롤이 끊기지 않는다(브라우저의 매끄러운 스크롤 그대로).

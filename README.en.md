@@ -70,7 +70,7 @@ For the manuals, start from `index.html`. There are five of them, from easy expl
 
 **Basis.** Each card imitates one kind of processing used in a recording studio. PARAMETRIC EQ calculates an equalizer that raises and lowers sound by pitch, the vacuum tube card a real vacuum tube circuit, VINYL the process of a record being cut and a stylus reading it, and DOLBY ATMOS the way sound bounces off the walls of a room and comes back. The detailed principles are in [Part 2](#part-2) and [Part 3](#part-3).
 
-**Method.** The signal flow map above the cards shows the order the sound passes through. You can change the order by dragging a name on the map or a card, and when the order changes, the sound changes too. While you drag a node on the map (when the map is a single line), the other nodes move aside to open up the spot where it will land, and when the order changes, the map’s nodes and the cards slide to their new places. The HD restoration at the very front and MASTER, the end of production, have fixed places, so they are drawn with dashed borders and cannot be dragged either on the map or as cards.
+**Method.** The signal flow map above the cards shows the order the sound passes through. You can change the order by dragging a name on the map or a card, and when the order changes, the sound changes too. While you drag a node on the map (when the map is a single line), the other nodes move aside to open up the spot where it will land, and when the order changes, the map’s nodes and the cards slide to their new places. When a card itself is dragged, all cards stay in place and only the translucent drag image follows the cursor; a bar between two cards shows where it will go, and on drop the original card slides there. The HD restoration at the very front and MASTER, the end of production, have fixed places, so they are drawn with dashed borders and cannot be dragged either on the map or as cards.
 
 | Card | What it does |
 |---|---|
@@ -2808,7 +2808,7 @@ This records what changed in each build. The newest build comes first.
 
 | Version | Builds | Period | Summary |
 |---|---|---|---|
-| [3.1](#cl-v31) | 3.1.0 ~ 3.1.18 (19 builds) | 2026-10-11 ~ 2026-11-09 | Parametric EQ (20 bands · graph · spectrum · large editor window · presets), Import AutoEQ · Monitor Correction, INPUT GAIN in 0.1 dB steps, card expand · bottom handle for overflowing cards, embedded fonts (no external requests), same settings give the same file, document order of the HD cards · value fields in narrow tiles, Korean font in fixed-width fields, SOUNDGOODIZER compression at AMOUNT 0 · MACRO 0 % measurements, Compare to Original · Same Loudness, comparing with one card removed · consistent terminology, restoration presets reflected in LIVE · shaping detection, power-on effect · neon glow · value-bar glide · button ripple · tab icon, steps near the cutoff in HF restoration, card dragging, README in six languages, MASTERING 0 % notice · license file, PWA removal |
+| [3.1](#cl-v31) | 3.1.0 ~ 3.1.19 (20 builds) | 2026-10-11 ~ 2026-12-11 | Parametric EQ (20 bands · graph · spectrum · large editor window · presets), Import AutoEQ · Monitor Correction, INPUT GAIN in 0.1 dB steps, card expand · bottom handle for overflowing cards, embedded fonts (no external requests), same settings give the same file, document order of the HD cards · value fields in narrow tiles, Korean font in fixed-width fields, SOUNDGOODIZER compression at AMOUNT 0 · MACRO 0 % measurements, Compare to Original · Same Loudness, comparing with one card removed · consistent terminology, restoration presets reflected in LIVE · shaping detection, power-on effect · neon glow · value-bar glide · button ripple · tab icon, steps near the cutoff in HF restoration, card dragging, README in six languages, MASTERING 0 % notice · license file, PWA removal, dragging with cards kept still and a bar between them |
 | [3.0](#cl-v30) | 3.0.0 ~ 3.0.36 (37 builds) | 2026-09-28 ~ 2026-10-11 | Recording-console interface, signal flow map, night and day consoles, unified documentation screens, card motion, export format · bit depth · 384kHz · f0 sync · noise-shaped source · seam · source display · per-frame seam · patch-pattern correction · ground-truth test and new target curve · broader verification · AUTO and restoration controls · naming system and restoration presets · card tiles and scrolling · playback stage · MACRO and default state · flow map motion · TeX equations in the Treatise · explanation cleanup · VINYL channel leakage · elliptical EQ phase |
 | [2.4](#cl-v24) | 2.4.0 ~ 2.4.32 (33 builds) | 2026-09-14 ~ 2026-09-28 | Presets and quick slots, physical rebuild of the effects, VINYL record model, HD restoration redesign, README |
 | [2.3](#cl-v23) | 2.3.0 ~ 2.3.29 (30 builds) | 2026-03-06 ~ 2026-09-14 | A/B analyzer, LIVE preview, INPUT GAIN, matching order in the two engines, the five documents and the Index |
@@ -2819,6 +2819,21 @@ This records what changed in each build. The newest build comes first.
 ### 3.1
 
 This version adds the PARAMETRIC EQ card. You can place up to 20 bands and edit them by dragging on the graph, and during playback the spectra before and after the EQ are overlaid. The graph is drawn from the response of the same filters that make the sound, so it sounds as drawn. It also adds Monitor Correction, which reads AutoEQ correction files to flatten the headphones you listen with, in playback only. There is also Compare, which lets you hear the processed version against the original sound or against the sound with one card removed, at the same loudness.
+
+#### 3.1.19 — 2026-12-11
+
+**Changed**
+
+- Changed how cards are dragged. While dragging, all cards stay in place and only the translucent drag image follows the cursor. The drop position is before the card under the cursor on its left half and after it on its right half (top and bottom halves on narrow screens with one card per row), shown as an amber bar between two cards. No bar appears where the position equals the current one. On drop, the original card slides from its spot to the new one, and the cards in between move one place each on the same spring.
+- The rules that MASTER’s left half means right before MASTER, and its right half and the playback-stage marker mean the front of the playback stage (VINYL · ATMOS only), are unchanged. When a card can go to the front of the playback stage, the marker’s border turns amber; when it cannot, the marker changes to “cannot drop” (‘놓을 수 없음’).
+
+**Fixed**
+
+- Removed the flicker where the placeholder switched back and forth when dragging a card to swap with a neighbour, especially toward a corner card in the row just below or above. Up to 3.1.18 a dashed gap (placeholder) followed the cursor while the other cards sprang aside, and the card under the cursor was judged by its visible, still-sliding position, so a card crossing diagonally into another row became the new target as it passed under the cursor and the placeholder jumped back. With card-board widths of 1000 · 1280 · 1700 px, dragging five cards slowly to the four corners and centre of the other cards, 25 · 25 · 28 of 200 cases each did so. Now the board does not move during a drag, so the decision never changes at the same spot.
+
+**Docs**
+
+- Updated the card-drag descriptions in the README (six languages), the Official Manual and the Self-Study Guide for the new method.
 
 #### 3.1.18 — 2026-11-09
 
