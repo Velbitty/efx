@@ -1578,6 +1578,11 @@ canvas.tube-vis {
 }
 #mod-master .drag-handle { display: none; }
 #mod-master > .module-header { border-left: none; padding-left: 14px; }
+/* 터치 — 제목줄을 길게 눌러 카드를 집는다(글자 선택 · 길게 누르기 메뉴 막기) */
+.dsp-grid > .module:not(#mod-master):not(#mod-hd) > .module-header { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.touch-lift { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; overflow: hidden; opacity: 0.6;
+  background: var(--panel, #29333c); border: 1px solid var(--amber); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); transform-origin: 0 0; }
+.module.held { outline: 2px solid var(--amber); outline-offset: -2px; }
 /* 놓을 자리 — 카드 사이에 서는 막대(카드판 흐름 밖, body에 페이지 좌표로) */
 .drop-bar {
   position: absolute;
@@ -9882,7 +9887,7 @@ drawTubeViz();
     if(!mod || mod.id === 'mod-master' || mod.id === 'mod-hd') return;
     var inHeader = !!e.target.closest('.module-header');
     var inInteractive = !!e.target.closest('input, button, label, select, textarea, .led-toggle, .knob-wrap');
-    mod.draggable = inHeader && !inInteractive;
+    mod.draggable = e.pointerType !== 'touch' && inHeader && !inInteractive;   // 터치는 아래 길게 누르기로
   });
 
   grid.addEventListener('dragstart', function(e){
@@ -9900,9 +9905,10 @@ drawTubeViz();
 
   grid.addEventListener('dragover', function(e){
     e.preventDefault();
-    if(!dragging) return;
-    var x = e.clientX, y = e.clientY;
-    if(!(x || y)) return;                                       // 좌표가 없으면 지난 판정 그대로
+    if(dragging && (e.clientX || e.clientY)) aim(e.clientX, e.clientY);   // 좌표가 없으면 지난 판정 그대로
+  });
+  // 놓을 자리 정하기 — 마우스 끌기(dragover)와 터치 길게 누르기가 함께 쓴다
+  function aim(x, y){
     var ok = !!POST_MASTER_OK[dragging.id], master = document.getElementById('mod-master'), z = zone();
     var hit = under(x, y);
     if(!hit) return;                                            // 카드 사이 틈 · 판 밖 — 막대 그대로
@@ -9925,21 +9931,82 @@ drawTubeViz();
     }
     if(afterMaster(hit) && !ok){ hideBar(); aimZone(false); deny(true); ref = undefined; return; }   // 재생 단계 안 — VINYL · ATMOS만
     aimAt(r, side, after ? nextCard(hit) : hit);
-  });
+  }
 
   grid.addEventListener('dragleave', function(e){
     if(!grid.contains(e.relatedTarget)) clear();
   });
 
-  grid.addEventListener('drop', function(e){
-    e.preventDefault();
+  grid.addEventListener('drop', function(e){ e.preventDefault(); commit(); });
+  // 정한 자리로 옮기기 — 옮기기 전 · 뒤에 asde:move-before · asde:move-after를 알린다(디자인 층이 자리를 재고 미끄러뜨린다)
+  function commit(){
     var go = dragging && ref !== undefined;
-    if(go) grid.insertBefore(dragging, ref);
+    if(go){ grid.dispatchEvent(new Event('asde:move-before')); grid.insertBefore(dragging, ref); }
     clear();
     settle();
+    if(go) grid.dispatchEvent(new Event('asde:move-after'));
     // 바뀐 순서를 재생에 즉시 반영 (체인만 교체, 재생 위치는 유지)
     if(go && typeof isPlaying !== 'undefined' && isPlaying) hotswapDSP();
-  });
+  }
+
+  // ── 터치 — 제목줄을 0.4초 길게 누르면 카드 옮기기, 그 전에 손가락이 10px 넘게 움직이면 보통 화면 스크롤 ──
+  // 모바일 브라우저는 끄는 손가락을 먼저 화면 스크롤로 써서 카드를 옮길 수 없었다. 집은 뒤에는 touchmove를 막아(passive 아님)
+  // 화면이 굴러가지 않고, 반투명한 잔상(제목줄 사본)이 손가락을 따라오며 마우스 끌기와 같은 사이 막대로 자리를 보인다.
+  // 손가락을 24px 넘게 옮긴 뒤 화면 위 · 아래 끝 70px 안에 두면 화면이 저절로 굴러 긴 판에서도 끝까지 옮길 수 있다
+  var HOLD = 400, SLOP = 10, EDGE = 70, press = null;
+  function lift(p){
+    var card = p.card, r = card.getBoundingClientRect(), img = document.createElement('div');
+    img.className = 'touch-lift'; img.setAttribute('aria-hidden', 'true');
+    img.appendChild(card.querySelector('.module-header').cloneNode(true));
+    Array.prototype.forEach.call(img.querySelectorAll('[id]'), function(n){ n.removeAttribute('id'); });
+    img.style.width = r.width + 'px'; img.style.height = Math.min(r.height, 160) + 'px';
+    document.body.appendChild(img); p.img = img; p.off = [p.x - r.left, p.y - r.top];
+    dragging = card; ref = undefined; card.classList.add('dragging', 'held');
+    if(navigator.vibrate){ try { navigator.vibrate(12); } catch(err){} }
+    follow(p.x, p.y); edgeLoop();
+  }
+  function follow(x, y){
+    press.lx = x; press.ly = y;
+    if(!press.armed && Math.hypot(x - press.x, y - press.y) > 24) press.armed = true;   // 끝 근처에서 집어도 바로 굴러가지 않게
+    press.img.style.transform = 'translate(' + (x - press.off[0]) + 'px,' + (y - press.off[1]) + 'px) scale(1.03)';
+    aim(x, y);
+  }
+  function edgeLoop(){
+    if(!press || !press.img) return;
+    var y = press.ly, v = !press.armed ? 0 : y < EDGE ? -(EDGE - y) / 4 : y > innerHeight - EDGE ? (y - innerHeight + EDGE) / 4 : 0;
+    if(v){ window.scrollBy(0, v); aim(press.lx, press.ly); }
+    requestAnimationFrame(edgeLoop);
+  }
+  function endPress(drop){
+    if(!press) return;
+    clearTimeout(press.timer);
+    var p = press; press = null;
+    if(!p.img) return;
+    p.img.remove(); p.card.classList.remove('held');
+    if(drop) commit(); else clear();
+    p.card.classList.remove('dragging'); dragging = null;
+    // 길게 누른 뒤 떼면 따라올 수 있는 click을 0.4초 동안 한 번 삼킨다(제목줄이 눌리지 않게). 오지 않으면 그냥 풀린다
+    var swallow = function(e){ e.stopPropagation(); e.preventDefault(); document.removeEventListener('click', swallow, true); };
+    document.addEventListener('click', swallow, true);
+    setTimeout(function(){ document.removeEventListener('click', swallow, true); }, 400);
+  }
+  grid.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1 || dragging) return;
+    var h = e.target.closest('.module-header'), mod = h && h.closest('.module');
+    if(!mod || mod.id === 'mod-master' || mod.id === 'mod-hd' || e.target.closest('input, button, label, select, textarea, .led-toggle, .knob-wrap')) return;
+    var t = e.touches[0];
+    press = { card: mod, x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, img: null, armed: false };
+    press.timer = setTimeout(function(){ if(press) lift(press); }, HOLD);
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if(!press) return;
+    var t = e.touches[0];
+    if(!press.img){ if(Math.hypot(t.clientX - press.x, t.clientY - press.y) > SLOP) endPress(false); return; }   // 집기 전에 움직이면 스크롤
+    e.preventDefault(); follow(t.clientX, t.clientY);
+  }, { passive: false });
+  document.addEventListener('touchend', function(){ endPress(true); });
+  document.addEventListener('touchcancel', function(){ endPress(false); });
+  grid.addEventListener('contextmenu', function(e){ if(press) e.preventDefault(); });   // 길게 누를 때 뜨는 메뉴
 })();
 </script>
 
@@ -12507,12 +12574,12 @@ drawTubeViz();
     if (first) glide(first);
   });
 
-  // 카드 끌어 옮기기 — 끄는 동안 카드판은 그대로이고(앱이 사이 막대만 보인다), 놓으면 원래 카드가 제자리에서 새 자리로,
-  // 사이의 카드들이 한 칸씩 같은 스프링으로 미끄러진다. 앱이 카드를 옮기기 전(capture)에 자리를 재고, 옮긴 뒤(bubble) 미끄러뜨린다
+  // 카드 끌어 옮기기(마우스 · 터치 길게 누르기) — 끄는 동안 카드판은 그대로이고(앱이 사이 막대만 보인다), 놓으면 원래 카드가 제자리에서
+  // 새 자리로, 사이의 카드들이 한 칸씩 같은 스프링으로 미끄러진다. 앱이 카드를 옮기기 전 · 뒤에 알리는 asde:move-before · after로 재고 미끄러뜨린다
   var dndFirst = null;
-  grid.addEventListener('drop', function () { dndFirst = spots(); }, true);
+  grid.addEventListener('asde:move-before', function () { dndFirst = spots(); });
   // 재생 단계 구역의 '비어 있음'(더 높은 점선 상자)은 흐름 지도를 다시 그릴 때(한 프레임 뒤) 바뀌어, 그 아래로 옮긴 카드가 12px 튀었다 — 미끄러뜨리기 전에 바꾼다
-  grid.addEventListener('drop', function () { var f = dndFirst; dndFirst = null; zoneText(); if (f) glide(f); });
+  grid.addEventListener('asde:move-after', function () { var f = dndFirst; dndFirst = null; zoneText(); if (f) glide(f); });
   grid.addEventListener('dragend', function () { markOverflow(); });
 
   // 화면 스크롤 이어가기 — 켜진 카드 밖에서 휠을 굴리기 시작하면 휠이 0.4초 멈출 때까지 켜진 카드 본문이 휠을 받지 않게 비켜 둔다.

@@ -70,7 +70,7 @@ For the manuals, start from `index.html`. There are five of them, from easy expl
 
 **Basis.** Each card imitates one kind of processing used in a recording studio. PARAMETRIC EQ calculates an equalizer that raises and lowers sound by pitch, the vacuum tube card a real vacuum tube circuit, VINYL the process of a record being cut and a stylus reading it, and DOLBY ATMOS the way sound bounces off the walls of a room and comes back. The detailed principles are in [Part 2](#part-2) and [Part 3](#part-3).
 
-**Method.** The signal flow map above the cards shows the order the sound passes through. You can change the order by dragging a name on the map or a card, and when the order changes, the sound changes too. While you drag a node on the map (when the map is a single line), the other nodes move aside to open up the spot where it will land, and when the order changes, the map’s nodes and the cards slide to their new places. When a card itself is dragged, all cards stay in place and only the translucent drag image follows the cursor; a bar between two cards shows where it will go, and on drop the original card slides there. The HD restoration at the very front and MASTER, the end of production, have fixed places, so they are drawn with dashed borders and cannot be dragged either on the map or as cards.
+**Method.** The signal flow map above the cards shows the order the sound passes through. You can change the order by dragging a name on the map or a card, and when the order changes, the sound changes too. While you drag a node on the map (when the map is a single line), the other nodes move aside to open up the spot where it will land, and when the order changes, the map’s nodes and the cards slide to their new places. When a card itself is dragged, all cards stay in place and only the translucent drag image follows the cursor; a bar between two cards shows where it will go, and on drop the original card slides there. On touch screens, a long press on a card header picks it up (moving before that scrolls the page). The HD restoration at the very front and MASTER, the end of production, have fixed places, so they are drawn with dashed borders and cannot be dragged either on the map or as cards.
 
 | Card | What it does |
 |---|---|
@@ -2821,6 +2821,10 @@ This records what changed in each build. The newest build comes first.
 This version adds the PARAMETRIC EQ card. You can place up to 20 bands and edit them by dragging on the graph, and during playback the spectra before and after the EQ are overlaid. The graph is drawn from the response of the same filters that make the sound, so it sounds as drawn. It also adds Monitor Correction, which reads AutoEQ correction files to flatten the headphones you listen with, in playback only. There is also Compare, which lets you hear the processed version against the original sound or against the sound with one card removed, at the same loudness.
 
 #### 3.1.19 — 2026-12-11
+
+**Added**
+
+- On touch screens, a 0.4-second long press on a card header now picks up the card so it can be moved. Mobile browsers used the dragging finger for scrolling first, so cards could not be moved. Moving the finger before the long press scrolls the page as before; once picked up, the page does not scroll, and a translucent copy follows the finger and shows the spot with the same bar between cards as mouse dragging. After moving the finger, holding it near the top or bottom edge of the screen scrolls the page automatically, so a card can be moved to the end of a long board.
 
 **Changed**
 
