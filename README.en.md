@@ -4,7 +4,7 @@
 
 > This is a translation. If it differs from the Korean original ([README.md](README.md)), the Korean original prevails.
 
-> If you have collaborated or contributed, or would like to, please contact me personally. This project is software whose source is open so that anyone can use it for free. For personal, non-commercial purposes it can be used at no cost, and you are also free to modify it and try it out. However, the copyright and ownership belong to the original author, collaborators and contributors, so you may not claim this program as your own or distribute or sell it elsewhere.
+> If you have collaborated or contributed, or would like to, please contact me personally. Personal, non-commercial use is free. You may modify the source only for personal study. Only you may use your modified version, and only for that study. However, the copyright and ownership belong to the original author, collaborators and contributors, so you may not claim this program as your own or distribute or sell it elsewhere.
 
 **An analog-tone processor that runs in the browser, and a restoration tool that fills in the highs shaved off lossy-compressed audio.**
 
@@ -4514,8 +4514,9 @@ Copyright (c) 2026 Velvitty(연이). All Rights Reserved.
 
 1. **Personal and non-commercial use only.** You may view and run it only for personal study, education and non-commercial research.
 2. **No redistribution.** Distributing, sublicensing or selling this software and its source code is prohibited. All distribution rights belong to the original author.
-3. **No redistribution of modified versions.** Modification for personal study is allowed, but you may not distribute the modified code to others.
+3. **No redistribution of modified versions.** Modification for personal study is allowed, but you may not distribute the modified code to others. Do not share the modified version or let others use it. Restrict access to copies and backups. A security breach does not automatically excuse a failure to protect them. You may owe damages for resulting harm. Intentional unlawful distribution or knowing participation may carry criminal penalties if an offense is established.
 4. **No commercial use.** Any commercial use without the original author’s written permission is prohibited.
+5. Private, non-commercial source code review and analysis by an individual are free. All professional, group and commercial use, including work by freelancers and sole proprietors, requires a paid agreement in advance. Reverse engineering, disassembly, decompilation and deobfuscation are prohibited even with a paid license.
 
 The full text is in [LICENSE.md](LICENSE.md) (the same text as the agreement window shown when the program is first run).
 

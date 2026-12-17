@@ -4,7 +4,7 @@
 
 > Esta es una traducción. Si difiere del original en coreano ([README.md](README.md)), prevalece el original en coreano.
 
-> Quienes hayan colaborado o contribuido, o deseen hacerlo, pueden ponerse en contacto conmigo personalmente. Este proyecto es software de código abierto que cualquiera puede usar gratuitamente. Para fines personales y no comerciales puede usarse sin coste, y también se es libre de modificarlo para uso propio. No obstante, los derechos de autor y la propiedad pertenecen al autor original, a los colaboradores y a los contribuidores, por lo que no se puede reivindicar este programa como propio ni distribuirlo o venderlo en otros lugares.
+> Quienes hayan colaborado o contribuido, o deseen hacerlo, pueden ponerse en contacto conmigo personalmente. El uso personal y no comercial es gratuito. Solo se permite modificar el código para el estudio personal. La versión modificada solo puede usarla quien la modificó y únicamente para ese fin. No obstante, los derechos de autor y la propiedad pertenecen al autor original, a los colaboradores y a los contribuidores, por lo que no se puede reivindicar este programa como propio ni distribuirlo o venderlo en otros lugares.
 
 **Un procesador de timbre analógico que funciona en el navegador y una herramienta de restauración que rellena los agudos recortados del audio comprimido con pérdida.**
 
@@ -4514,8 +4514,9 @@ Copyright (c) 2026 Velvitty(연이). All Rights Reserved.
 
 1. **Solo uso personal y sin fines comerciales.** Solo se puede consultar y ejecutar con fines de estudio personal, educación o investigación sin ánimo de lucro.
 2. **Prohibida la redistribución.** Se prohíbe distribuir, sublicenciar o vender este software y su código fuente. Todos los derechos de distribución pertenecen al autor original.
-3. **Prohibida la redistribución de versiones modificadas.** Se permite modificarlo para el estudio personal, pero el código modificado no se puede distribuir a otras personas.
+3. **Prohibida la redistribución de versiones modificadas.** Se permite modificarlo para el estudio personal, pero el código modificado no se puede distribuir a otras personas. Se prohíbe compartirla o permitir su uso por terceros. Restrinja el acceso a las copias y a los respaldos. Incluso si sufre un ataque informático, puede tener que indemnizar los daños derivados del incumplimiento de este deber. La distribución ilícita intencional o la participación consciente en ella pueden dar lugar a sanciones penales si constituyen delito.
 4. **Prohibido el uso comercial.** Se prohíbe todo uso comercial sin el permiso por escrito del autor original.
+5. La lectura y el análisis individuales del código fuente sin fines comerciales son gratuitos. Todo uso profesional, colectivo o comercial, incluido el trabajo en solitario de autónomos y empresarios individuales, requiere una licencia de pago previa. La ingeniería inversa, el desensamblado, la descompilación y la desofuscación están prohibidos incluso con una licencia de pago.
 
 El texto completo está en [LICENSE.md](LICENSE.md) (el mismo texto que la ventana de aceptación que se muestra la primera vez que se ejecuta el programa).
 
