@@ -1,10 +1,10 @@
 {
   "id": "./",
-  "name": "Analog Soul DSP Engine",
+  "name": "Analog Soul",
   "short_name": "Analog Soul",
   "description": "Analog Soul DSP Engine 실행 및 문서 색인",
   "lang": "ko",
-  "start_url": "./index.html",
+  "start_url": "./studio.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#dde2e6",

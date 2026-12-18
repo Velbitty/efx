@@ -274,21 +274,14 @@
   retry.addEventListener('click', () => location.reload());
   applyTheme();
   html.append(screen);
-  window.addEventListener('offline', showOffline);
   document.addEventListener('DOMContentLoaded', () => {
     ready = true;
     if (offline) document.body.inert = true;
   }, {once: true});
-  if (offlinePage || navigator.onLine === false) {
+  if (offlinePage) {
     showOffline();
     return;
   }
-  window.addEventListener('pageshow', event => {
-    if (!event.persisted || navigator.onLine !== false) return;
-    applyTheme();
-    html.append(screen);
-    showOffline();
-  });
   requestAnimationFrame(advance);
 })();
 </script>
@@ -303,8 +296,57 @@
   let installEvent = null;
   let registration = null;
   let reloading = false;
-  let ready = false;
-  const CONNECTION_MESSAGE = "인터넷 연결 상태가 불안정하여 어플리케이션을 실행할 수 없습니다. 네트워크 환경을 확인해 주세요.";
+  let ready = false, detail='';
+  let pending = false;
+  function changed(reg) {
+    registration = reg;
+    const check = () => {
+      pending = !!reg.waiting && !!reg.active;
+      draw();
+    };
+    function follow() {
+      reg.installing?.addEventListener('statechange',check);
+      check();
+    }
+    reg.addEventListener('updatefound',follow);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();reg.update().catch(()=>{})}});
+    follow();
+  }
+// Readiness belongs to the selected registration, even inside the Suite.
+async function preparePWA(base,notify,watch=()=>{}){
+ const scope=new URL('./',base).href;
+ const sw=navigator.serviceWorker;
+ if(!sw){notify('이 브라우저에서는 오프라인 저장을 지원하지 않습니다.',false);return}
+ notify('오프라인 실행을 준비하고 있습니다.',false);
+ try{
+  const reg=await sw.register(new URL('sw.js',scope),{scope,updateViaCache:'none'}).catch(()=>sw.getRegistration(scope));
+  if(!reg||reg.scope!==scope)throw Error('scope');
+  watch(reg);
+  const worker=reg.active||reg.installing||reg.waiting;
+  if(!worker)throw Error('worker');
+  if(worker.state!=='activated')await new Promise((resolve,reject)=>{
+   const state=()=>{if(worker.state==='activated'){worker.removeEventListener('statechange',state);resolve()}
+    else if(worker.state==='redundant'){worker.removeEventListener('statechange',state);reject(Error('install'))}};
+   worker.addEventListener('statechange',state);state();
+  });
+  const ch=new MessageChannel();
+  let timeout;
+  function expire(){
+   clearTimeout(timeout);
+   timeout=setTimeout(()=>{ch.port1.close();notify('저장 상태를 확인하지 못했습니다. 연결 후 앱을 다시 열어 주세요.',false)},120000);
+  }
+  ch.port1.onmessage=e=>{
+   const {state,count,total}=e.data;
+   const progress=total?' · 모델 '+count+'/'+total:'';
+   if(state==='models'){notify('앱 저장 완료'+progress+' 저장 중',false);expire();return}
+   clearTimeout(timeout);ch.port1.close();
+   notify(state==='ready'?'오프라인 실행 준비 완료'+progress:
+     '저장 미완료'+progress+' · 연결과 여유 공간을 확인한 뒤 다시 열어 주세요.',state==='ready');
+  };
+  expire();worker.postMessage({type:'PREPARE'},[ch.port2]);
+ }catch{notify('오프라인 저장 미완료 · 연결과 저장 공간을 확인해 주세요.',false)}
+}
+
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const host = document.createElement('velvitty-pwa');
   const shadow = host.attachShadow({mode: 'open'});
@@ -320,11 +362,12 @@
   const $ = id => shadow.getElementById(id);
   function draw() {
     $('title').textContent = words('앱으로 사용하기', 'Use as an app');
-    $('open').textContent = registration?.waiting ? words('새 버전 있음', 'Update available') : words('앱 설치', 'Install app');
-    $('open').hidden = standalone() && !registration?.waiting;
+    $('open').textContent = pending ? words('새 버전 있음', 'Update available') : words('앱 설치', 'Install app');
+    if(standalone()&&!pending&&!ready)$('open').textContent=words('오프라인 준비 상태','Offline status');
+    $('open').hidden = standalone() && !pending && ready;
     $('install').hidden = !installEvent || standalone();
     $('install').textContent = words('설치하기', 'Install');
-    $('update').hidden = !registration?.waiting;
+    $('update').hidden = !pending;
     $('update').textContent = words('저장 후 업데이트', 'Update after saving');
     $('close').textContent = words('닫기', 'Close');
     $('message').textContent = registration?.waiting
@@ -332,11 +375,7 @@
       : installEvent
         ? words('이 도구를 독립된 앱 창에서 열 수 있습니다.', 'Open this tool in its own app window.')
         : words('브라우저 메뉴의 앱 설치 또는 홈 화면에 추가를 이용해 주세요. iPhone·iPad에서는 공유 메뉴에서 홈 화면에 추가를 선택할 수 있습니다.', 'Use Install app or Add to Home Screen in your browser menu. On iPhone and iPad, use Share, then Add to Home Screen.');
-    $('status').textContent = !navigator.onLine
-      ? CONNECTION_MESSAGE
-      : ready
-        ? words('앱 설치 준비가 완료되었습니다. 실행하려면 인터넷 연결이 필요합니다.', 'The app is ready to install. An internet connection is required to launch it.')
-        : words('앱 설치를 준비하고 있습니다.', 'Preparing app installation.');
+    $('status').textContent = detail;
   }
   function close() { $('panel').hidden = true; $('open').setAttribute('aria-expanded', 'false'); $('open').focus(); }
   $('open').addEventListener('click', () => { const open = $('panel').hidden; $('panel').hidden = !open; $('open').setAttribute('aria-expanded', String(open)); if(open) $('close').focus(); });
@@ -357,25 +396,16 @@
   window.addEventListener('offline', draw);
   new MutationObserver(draw).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   matchMedia('(display-mode: standalone)').addEventListener?.('change', draw);
-  async function start() {
-    if (!navigator.onLine) return;
-    if (document.querySelector('velvitty-pwa')) return;
-    if (window.top === window) document.body.append(host);
-    draw();
-    try {
-      registration = await navigator.serviceWorker.register(new URL('sw.js', base), {scope: base.href, updateViaCache: 'none'});
-      draw();
-      registration.addEventListener('updatefound', () => {
-        const worker = registration.installing;
-        worker?.addEventListener('statechange', () => { if (worker.state === 'installed') { if (!registration.waiting) ready = true; draw(); } });
-      });
-      const active = await navigator.serviceWorker.ready;
-      if (active.scope === registration.scope) { ready = true; draw(); }
-    } catch (_) {
-      $('status').textContent = words('앱 설치 준비를 마치지 못했습니다. 연결 상태에서 다시 열어 주세요.', 'App installation setup did not finish. Reopen while connected.');
-    }
+  function prepare(){
+    preparePWA(base,(text,ok)=>{detail=text;ready=ok;draw()},reg=>{if(reg!==registration)changed(reg)});
   }
-  if (document.readyState !== 'loading') start(); else document.addEventListener('DOMContentLoaded', start, {once: true});
+  function start(){
+    if(document.querySelector('velvitty-pwa'))return;
+    document.body.append(host);draw();prepare();
+    window.addEventListener('online',prepare);
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading)prepare()});
+  }
+  if(document.readyState!=='loading')start();else document.addEventListener('DOMContentLoaded',start,{once:true});
 })();
 </script>
 <!-- /Velvitty launch screen -->
