@@ -2783,7 +2783,7 @@ El suelo de la música y el ruido con modelado se distinguen por tres cifras. La
 | `README.md` | Este documento. Lenguaje sencillo, principios, funcionamiento, algoritmos y registro de cambios |
 | `README.en.md` · `README.ja.md` · `README.zh.md` · `README.fr.md` · `README.es.md` | Traducciones de este documento (inglés · japonés · chino · francés · español). Si difieren del original en coreano, prevalece el original |
 | `LICENSE.md` | Texto completo de la licencia (inglés · coreano). El mismo texto que la ventana de aceptación que se muestra en la primera ejecución |
-| `sw.js` | Elimina un service worker PWA instalado antes. No descarga nada, borra las cachés PWA de este sitio y luego anula su registro |
+| `sw.js` · `manifest.webmanifest` · `offline.html` · *.png | El índice web se puede instalar como aplicación. Se requiere conexión a Internet al iniciar. Toca el aviso de conexión para volver a intentarlo. Los archivos HTML descargados se pueden abrir sin conexión. |
 | `CNAME` | Configuración del dominio personalizado para la publicación web |
 
 Los documentos se enlazan entre sí por el nombre de archivo dentro de la misma carpeta, de modo que, si se descarga el repositorio completo, se puede pasar de uno a otro desde `index.html` incluso sin internet. Cada archivo lleva sus fuentes dentro (WOFF2 reducido a los caracteres usados), por lo que el programa y los documentos no hacen ninguna solicitud externa al abrirse.

@@ -2783,7 +2783,7 @@ The music floor and shaping noise are told apart by three figures. The rise rela
 | `README.md` | This document. Plain words, principles, how it works, algorithms and the changelog |
 | `README.en.md` · `README.ja.md` · `README.zh.md` · `README.fr.md` · `README.es.md` | Translations of this document (English · Japanese · Chinese · French · Spanish). Where they differ from the Korean original, the original prevails |
 | `LICENSE.md` | Full license text (English · Korean). The same text as the agreement window shown on first run |
-| `sw.js` | Removes a previously installed PWA service worker. Downloads nothing, deletes this site’s PWA caches, then unregisters itself |
+| `sw.js` · `manifest.webmanifest` · `offline.html` · *.png | The web index can be installed as an app. Launching it requires an internet connection. Tap the connection screen to retry. Downloaded HTML files still open offline. |
 | `CNAME` | Custom domain setting for web publishing |
 
 The documents link to each other by file name within the same folder, so if you download the whole repository you can move between all of them from `index.html` even without an internet connection. Each file has its fonts embedded (WOFF2 reduced to the characters used), so the program and the documents request nothing from outside when opened.

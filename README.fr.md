@@ -2783,7 +2783,7 @@ Le plancher musical et le bruit mis en forme se distinguent par trois chiffres. 
 | `README.md` | Ce document. Langage simple, principes, fonctionnement, algorithmes et journal des modifications |
 | `README.en.md` · `README.ja.md` · `README.zh.md` · `README.fr.md` · `README.es.md` | Traductions de ce document (anglais · japonais · chinois · français · espagnol). En cas de divergence avec l’original coréen, l’original prévaut |
 | `LICENSE.md` | Texte intégral de la licence (anglais · coréen). Même texte que la fenêtre d’acceptation affichée au premier lancement |
-| `sw.js` | Supprime un service worker PWA installé auparavant. Ne télécharge rien, supprime les caches PWA de ce site puis se désinscrit |
+| `sw.js` · `manifest.webmanifest` · `offline.html` · *.png | Vous pouvez installer l’index web comme application. Une connexion Internet est requise au démarrage. Touchez l’écran de connexion pour réessayer. Les fichiers HTML téléchargés restent accessibles hors ligne. |
 | `CNAME` | Réglage du domaine personnalisé pour la publication web |
 
 Les documents sont reliés entre eux par les noms de fichiers d’un même dossier : si vous téléchargez le dépôt entier, vous pouvez tout parcourir depuis `index.html`, même sans Internet. Chaque fichier contient ses propres polices (WOFF2 réduites aux seuls caractères utilisés), si bien que le programme et la documentation n’envoient aucune requête vers l’extérieur à l’ouverture.
