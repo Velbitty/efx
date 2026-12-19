@@ -1,0 +1,83 @@
+name: Verify release for yeon.pro
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: yeon-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'Velbitty/efx' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Validate app assets and refresh only PWA release metadata
+        run: |
+          set -euo pipefail
+          echo "SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 -I pwa-refresh.py
+          python3 -I pwa-refresh.py --check
+          node --check sw.js
+          python3 -I - <<'PY'
+          import hashlib, json, re, subprocess
+          from pathlib import Path
+          worker = Path('sw.js').read_text()
+          old = subprocess.check_output(['git','show','HEAD:sw.js']).decode()
+          def without_metadata(text):
+              return re.sub(r'^const (VERSION|MODELS) = .*;$', '', text, flags=re.M)
+          assert without_metadata(worker) == without_metadata(old), 'Unexpected worker logic change'
+          assets = json.loads(re.search(r'^const FILES = (.*);$', worker, re.M)[1])
+          assert 'analog-soul-dsp.html' in assets and 'manifest.webmanifest' in assets
+          for f in assets:
+              assert Path(f).is_file() and not Path(f).is_symlink() and Path(f).stat().st_size > 0, f
+          html = Path('analog-soul-dsp.html').read_bytes()
+          assert b'<html' in html.lower() and b'</html>' in html.lower() and b'<script' in html.lower()
+          assert json.loads(Path('manifest.webmanifest').read_text())['icons']
+          print('Entry SHA-256', hashlib.sha256(html).hexdigest())
+          PY
+          git diff --exit-code --stat -- . ':!sw.js' ':!pwa-release.json'
+          git add -- sw.js pwa-release.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh offline cache and PWA release ID' -- sw.js pwa-release.json
+          fi
+      - name: Advance the verified ref only for the current main release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          sha=$(git rev-parse HEAD)
+          if [[ "$sha" != "$current" ]]; then
+            if [[ "$SOURCE_SHA" != "$current" ]]; then
+              echo 'Superseded by another push'
+              exit 0
+            fi
+            git -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$sha"
+          ref="repos/$GITHUB_REPOSITORY/git/refs"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/yeon-verified" --silent 2>/dev/null; then
+            gh api -X PATCH "$ref/heads/yeon-verified" -f sha="$sha" -F force=false --silent
+          else
+            gh api -X POST "$ref" -f ref=refs/heads/yeon-verified -f sha="$sha" --silent
+          fi
+          echo "verified=$sha" >> "$GITHUB_OUTPUT"
+          echo "Verified $GITHUB_REPOSITORY @ $sha" >> "$GITHUB_STEP_SUMMARY"
+      - name: Notify the Suite when an optional dispatch credential is available
+        if: steps.release.outputs.verified != ''
+        env:
+          GH_TOKEN: ${{ secrets.YEON_SUITE_DISPATCH }}
+        run: |
+          if [[ -n "$GH_TOKEN" ]]; then
+            gh api -X POST repos/Velbitty/Creative-Suite/actions/workflows/yeon-sync.yml/dispatches -f ref=main --silent
+          else
+            echo 'The Suite will collect this verified revision on its next scheduled run.'
+          fi
