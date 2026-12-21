@@ -13180,5 +13180,326 @@ drawTubeViz();
   syncFoldAll();
 })();
 </script>
+
+<!-- YEONY-WORK:1 -->
+<script>
+// Analog Soul. The editor's classic scripts own all DSP and transport state.
+(() => {
+  'use strict';
+  if (window.__yeonyWork) return;
+  const id = key => document.getElementById(key);
+  const all = selector => [...document.querySelectorAll(selector)];
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const incompatible = 'Analog Soul 저장본의 설정을 확인할 수 없습니다.';
+  check(id('dspGrid') && id('fileInput') && window.asdePEQ && typeof loadFile === 'function', incompatible);
+  let pending = 0, importing = false, restoring = false;
+  let decoded = sourceBuf, selected = originalFile, ambiguous = false;
+  const load = loadFile;
+  // The decoder can keep a previous buffer after opening an unreadable file.
+  loadFile = async function (file) {
+    if (!pending) ambiguous = false;
+    else ambiguous = true;
+    const before = sourceBuf;
+    pending++;
+    try {
+      const result = await load(file);
+      if (sourceBuf && sourceBuf !== before && originalFile === file && !ambiguous) {
+        decoded = sourceBuf;
+        selected = file;
+      }
+      return result;
+    } finally { pending--; }
+  };
+  id('resetBtn').addEventListener('click', () => { selected = decoded = null; ambiguous = false; });
+  const importingFile = e => { if ((e.dataTransfer || e.target).files?.length) importing = true; };
+  id('presetFile').addEventListener('change', importingFile, true);
+  id('presetPanel').addEventListener('drop', importingFile, true);
+  new MutationObserver(() => { importing = false; }).observe(id('presetMsg'), { childList: true });
+  function ready() {
+    check(!restoring && !pending && !importing && !_exporting && !_hdLiveBusy && !cmpBusy && !cmpPending,
+      '오디오 불러오기, 처리, 내보내기가 끝난 후 다시 시도해 주세요.');
+    check(!document.querySelector('dialog[open],.dragging,#leaveOverlay.show,#peqEdit input:invalid'),
+      'Analog Soul에서 열려 있는 편집 창을 닫고 값을 확인해 주세요.');
+    check(!ambiguous && (!sourceBuf && !originalFile || sourceBuf && originalFile &&
+      sourceBuf === decoded && originalFile === selected && id('fiName').textContent === originalFile.name),
+      '현재 소리와 원본 파일을 대조할 수 없습니다. 원본을 다시 열어 주세요.');
+  }
+  const controls = type => all('input[type='+type+'][id]');
+  function state() {
+    return {
+      sliders: Object.fromEntries(controls('range').map(el => [el.id, el.value])),
+      toggles: Object.fromEntries(controls('checkbox').map(el => [el.id, el.checked])),
+      order: all('#dspGrid .module[id]').map(el => el.id),
+      peq: window.asdePEQ.state(), sgMode, atmosScene, liveHDMode, specMode,
+      rpState: {hd:{...rpState.hd}, uxhd:{...rpState.uxhd}}, rpCustom: {...rpCustom},
+      cmpTarget, cmpMatchOn, cmpListen
+    };
+  }
+  const pristine = JSON.stringify(state());
+  let captured = null;
+  async function capture() {
+    captured = null;
+    ready();
+    const params = state(), before = JSON.stringify(params);
+    const file = originalFile;
+    if (!sourceBuf && !eulaAccepted && before === pristine) {
+      captured = {file, before};
+      return null;
+    }
+    const data = {v:1, params, seconds:file ? liveSongTime() : 0, source:null};
+    if (file) {
+      // Make the recovery copy independent of the original file on disk.
+      const parts = [];
+      try {
+        const step = 4*1024*1024;
+        for (let n=0; n<file.size; n+=step)
+          parts.push(new Blob([await file.slice(n, n+step).arrayBuffer()]));
+      } catch { throw Error('원본 오디오를 저장할 수 없습니다. 파일을 확인해 주세요.'); }
+      const bytes = new Blob(parts, {type:file.type});
+      ready();
+      check(file === originalFile && bytes.size && bytes.size === file.size && before === JSON.stringify(state()),
+        '저장 중 오디오 또는 설정이 바뀌었습니다. 다시 시도해 주세요.');
+      data.source = {bytes, name:file.name, modified:file.lastModified, channels:sourceBuf.numberOfChannels,
+        rate:sourceBuf.sampleRate, length:sourceBuf.length};
+    }
+    captured = {file, before};
+    return data;
+  }
+  async function restore(data) {
+    ready();
+    check(!sourceBuf && JSON.stringify(state()) === pristine, '이미 열려 있는 오디오 작업은 덮어쓰지 않습니다.');
+    check(data?.v === 1 && data.params, incompatible);
+    const {params:p,source:f} = data;
+    const grid = id('dspGrid');
+    check(Array.isArray(p.order) && new Set(p.order).size === p.order.length &&
+      p.order.every(key => grid.contains(id(key)) && id(key).classList.contains('module')), incompatible);
+    restoring = true;
+    try {
+      if (f) {
+        const file = new File([f.bytes], f.name, {type:f.bytes.type, lastModified:f.modified});
+        await loadFile(file);
+        check(selected === file && sourceBuf?.sampleRate === f.rate && sourceBuf.length === f.length &&
+          sourceBuf.numberOfChannels === f.channels, '저장된 오디오 파일을 복원하지 못했습니다.');
+      }
+      all('.sg-mode-btn[data-mode]').find(el => el.dataset.mode === p.sgMode)?.click();
+      all('.atmos-scene-btn[data-scene]').find(el => el.dataset.scene === p.atmosScene)?.click();
+      window.asdePEQ.load(p.peq);
+      // Auto sliders set other controls, so apply them first.
+      const sliders = controls('range').sort((a,b) => Number(b.id.endsWith('Auto')) - Number(a.id.endsWith('Auto')));
+      for (const el of sliders) if (Object.hasOwn(p.sliders,el.id)) {
+        el.value = p.sliders[el.id];
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      for (const el of controls('checkbox')) if (Object.hasOwn(p.toggles,el.id) &&
+          !['hdLiveOn','uxhdLiveOn'].includes(el.id) && el.checked !== p.toggles[el.id]) {
+        el.checked = p.toggles[el.id];
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      for (const m of ['hd','uxhd']) {
+        for (const k of Object.keys(rpState[m])) rpState[m][k] = p.rpState[m][k];
+        rpCustom[m] = p.rpCustom[m]; rpRefresh(m);
+      }
+      for (const key of p.order) grid.appendChild(id(key));
+      window.asdeSettleChain?.();
+      document.dispatchEvent(new CustomEvent('asde:preset-apply-end'));
+      if (p.specMode !== specMode) toggleSpecMode();
+      if (['hd','uxhd'].includes(p.liveHDMode)) await setLiveHDMode(p.liveHDMode);
+      if (f) {
+        pausedAt = Math.max(0,Math.min(data.seconds,playBuf().duration));
+        id('progInner').style.width = 100*pausedAt/playBuf().duration+'%';
+        id('timeCur').textContent = fmt(pausedAt);
+      }
+      cmpMatchOn = p.cmpMatchOn;
+      cmpTarget = p.cmpTarget;
+      cmpListen = p.cmpListen;
+      if (f && cmpListen === 'A') { cmpArmed = true; await cmpMeasure(); }
+      cmpShow(); updateExportUI();
+      check(JSON.stringify(state()) === JSON.stringify(p), incompatible);
+      setStatus('업데이트 전 오디오 작업을 복원했습니다.', 'ok');
+    } finally { restoring = false; }
+  }
+  let armed = false;
+  function disarm() {
+    if (armed) id('dspGrid').dispatchEvent(new Event('input',{bubbles:true}));
+    armed = false;
+  }
+  function arm() {
+    ready();
+    check(captured && captured.file === originalFile && captured.before === JSON.stringify(state()),
+      '저장 후 작업이 바뀌었습니다. 다시 저장해 주세요.');
+    // Clear the native leave dialog's destination before acknowledging the save.
+    // Other beforeunload listeners remain intact.
+    id('leaveCancel').dispatchEvent(new Event('click'));
+    id('leaveGo').dispatchEvent(new Event('click'));
+    armed = true;
+  }
+  window.__yeonyWork = {capture, restore, arm, disarm};
+})();
+
+;(()=>{
+  'use strict';
+  if(!('serviceWorker' in navigator)||window.__yeonySaveBridge)return;
+  window.__yeonySaveBridge=true;
+  const app='analog-soul', pointer='yeony:resume:'+app+':'+location.pathname;
+  const database='yeony-update-work-v1';
+  const failed='작업을 안전하게 저장하지 못했습니다. 브라우저 저장 공간과 접근 권한을 확인해 주세요.';
+  const verify=ok=>{if(!ok)throw Error(failed)};
+  const db=()=>new Promise((resolve,reject)=>{
+    const r=indexedDB.open(database,1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('work');
+    r.onerror=r.onblocked=()=>reject(Error(failed));
+    r.onsuccess=()=>resolve(r.result);
+  });
+  async function storage(action,key,value){
+    const store=await db();
+    try{return await new Promise((resolve,reject)=>{
+      const mode=action==='get'?'readonly':'readwrite';
+      const tx=store.transaction('work',mode,action==='get'?{}:{durability:'strict'});
+      const table=tx.objectStore('work');
+      const request=action==='put'?table.put(value,key):table[action](key);
+      tx.oncomplete=()=>resolve(request.result);
+      tx.onabort=()=>reject(Error(failed));
+    })}finally{store.close()}
+  }
+  function bytesEqual(a,b){
+    verify(a.byteLength===b.byteLength);
+    for(let i=0;i<a.byteLength;i++)if(a[i]!==b[i])throw Error(failed);
+  }
+  async function verifyCopy(a,b,seen=new Map()){
+    if(Object.is(a,b))return;
+    verify(a&&b&&typeof a==='object'&&typeof b==='object'&&Object.prototype.toString.call(a)===Object.prototype.toString.call(b));
+    if(seen.has(a))return verify(seen.get(a)===b);
+    seen.set(a,b);
+    if(a instanceof Blob){
+      verify(a.size===b.size && a.type===b.type);
+      for(let i=0;i<a.size;i+=1048576){
+        const parts=await Promise.all([a,b].map(x=>x.slice(i,i+1048576).arrayBuffer()));
+        bytesEqual(new Uint8Array(parts[0]),new Uint8Array(parts[1]));
+      }
+    }else if(ArrayBuffer.isView(a)){
+      bytesEqual(new Uint8Array(a.buffer,a.byteOffset,a.byteLength),new Uint8Array(b.buffer,b.byteOffset,b.byteLength));
+    }else if(a instanceof ArrayBuffer)bytesEqual(new Uint8Array(a),new Uint8Array(b));
+    else if(a instanceof ImageData){verify(a.width===b.width&&a.height===b.height);await verifyCopy(a.data,b.data,seen)}
+    else if(a instanceof Map||a instanceof Set)await verifyCopy([...a],[...b],seen);
+    else if(a instanceof Date)verify(a.getTime()===b.getTime());
+    else{
+      const keys=Object.keys(a);
+      verify(keys.length===Object.keys(b).length);
+      for(const k of keys){verify(Object.hasOwn(b,k));await verifyCopy(a[k],b[k],seen)}
+    }
+  }
+  let active=null,restoring=false,notice=null,previous=false;
+  const lock=text=>{
+    previous=document.body.inert;
+    document.body.inert=true;
+    notice=document.createElement('div');
+    notice.setAttribute('role','status');notice.textContent=text;
+    notice.style.cssText='position:fixed;z-index:2147483647;inset:0;display:grid;place-items:center;padding:2rem;text-align:center;background:#111827b8;color:white;font:600 16px/1.6 system-ui;pointer-events:auto';
+    document.documentElement.append(notice);
+  };
+  function unlock(){
+    if(!notice)return;
+    notice.remove();notice=null;
+    document.body.inert=previous;
+  }
+  const show=message=>{
+    const box=document.createElement('div');
+    box.setAttribute('role','alert');box.textContent=message;
+    box.style.cssText='position:fixed;z-index:2147483647;bottom:16px;left:50%;transform:translateX(-50%);padding:14px 18px;border-radius:14px;background:#192130;color:white;max-width:84vw;font:14px/1.55 system-ui';
+    document.body.append(box);setTimeout(()=>box.remove(),12000);
+  };
+  async function resume(key){
+    restoring=true;lock('업데이트 전 작업을 복원하고 있습니다.');
+    try{
+      const record=await storage('get',key);
+      verify(record?.app===app&&record.key===key&&record.schema===1);
+      await window.__yeonyWork.restore(record.data);
+      if(sessionStorage.getItem(pointer)===key)sessionStorage.removeItem(pointer);
+      await storage('delete',key).catch(()=>{});
+      show('업데이트 전 작업을 복원했습니다.');
+    }catch{
+      show('작업을 복원하지 못했습니다. 저장본은 유지됩니다. 새 작업을 시작하기 전에 같은 창에서 다시 열어 주세요.');
+    }finally{restoring=false;unlock()}
+  }
+  const cancel=session=>{
+    if(active!==session)return;
+    active=null;clearTimeout(session.timer);
+    session.worker.removeEventListener('statechange',session.changed);
+    try{window.__yeonyWork?.disarm?.()}catch{}
+    try{if(sessionStorage.getItem(pointer)===session.key)sessionStorage.removeItem(pointer)}catch{}
+    if(session.key)storage('delete',session.key).catch(()=>{});
+    unlock();
+  };
+  async function begin(message,worker){
+    if(active||restoring||!window.__yeonyWork)throw Error('작업 준비가 끝난 후 다시 시도해 주세요.');
+    if(sessionStorage.getItem(pointer))throw Error('이전 저장본의 복원을 먼저 완료해 주세요.');
+    const session=active={job:message.job,worker};
+    session.changed=()=>{
+      if(active!==session)return;
+      if(worker.state==='redundant')return cancel(session);
+      if(worker.state!=='activated'||!session.armed)return;
+      clearTimeout(session.timer);
+      try{if(window.parent!==window && parent.location.origin===location.origin &&
+          /\/(?:index\.html|studio\.html)?$/.test(parent.location.pathname))return parent.location.reload()}catch{}
+      location.reload();
+    };
+    worker.addEventListener('statechange',session.changed);
+    session.timer=setTimeout(()=>cancel(session),Math.max(1,message.until-Date.now()+12000));
+    lock('현재 작업을 이 기기에 저장하고 있습니다.');
+    const data=await window.__yeonyWork.capture();
+    verify(session===active);
+    if(data!==null){
+      verify(data!==undefined);
+      const key=session.key=app+':'+message.job+':'+crypto.randomUUID();
+      const record={app,key,schema:1,data};
+      await storage('put',key,record);
+      if(session!==active){await storage('delete',key);throw Error(failed)}
+      await verifyCopy(record,await storage('get',key));
+      verify(session===active);
+      sessionStorage.setItem(pointer,key);
+      verify(sessionStorage.getItem(pointer)===key);
+    }
+    session.saved=true;
+  }
+  // Registration lookup is asynchronous. A different editor may already have
+  // cancelled the operation by the time it completes.
+  const pending=new Set();
+  navigator.serviceWorker.addEventListener('message',async event=>{
+    const m=event.data,port=event.ports[0],worker=event.source;
+    if(m?.type!=='YEONY_SAVE_WORK'||!worker?.scriptURL||!m.job)return;
+    if(m.phase==='cancel'){
+      for(const op of pending)if(op.job===m.job&&op.worker===worker)op.cancelled=true;
+      if(active?.job===m.job&&active.worker===worker)cancel(active);
+      return;
+    }
+    if(!port)return;
+    const op={job:m.job,worker};
+    pending.add(op);
+    try{
+      const reg=await navigator.serviceWorker.getRegistration(location.href);
+      verify(!op.cancelled&&worker===reg?.waiting&&Number.isFinite(m.until)&&m.until>Date.now());
+      if(m.phase==='save')await begin(m,worker);
+      else if(m.phase==='arm'){
+        const session=active;
+        verify(session?.job===m.job&&session.worker===worker&&session.saved);
+        if(session.key)verify(sessionStorage.getItem(pointer)===session.key);
+        await window.__yeonyWork.arm?.();
+        verify(session===active);
+        session.armed=true;
+      }else throw Error(failed);
+      port.postMessage({ok:true});
+    }catch(error){
+      if(active?.job===m.job&&active.worker===worker)cancel(active);
+      port.postMessage({ok:false,message:error?.name==='Error'?String(error.message).slice(0,140):failed});
+    }finally{pending.delete(op)}
+  });
+  try{
+    const key=sessionStorage.getItem(pointer);
+    if(key)resume(key);
+  }catch{}
+})();
+
+</script>
+<!-- /YEONY-WORK -->
 </body>
 </html>

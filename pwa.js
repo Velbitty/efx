@@ -8,7 +8,29 @@
   const words = (ko, en) => english() ? en : ko;
   let installEvent = null;
   let registration = null;
-  let reloading = false;
+function requestSavedUpdate(reg,button,report,complete){
+  if(button.disabled)return;
+  const worker=reg?.waiting;
+  if(!worker){report('대기 중인 업데이트가 없습니다.');return}
+  const channel=new MessageChannel(),old=button.textContent;
+  button.disabled=true;button.textContent='작업 저장 중…';
+  let finished=false;
+  function finish(ok,reason){
+    if(finished)return;
+    finished=true;clearTimeout(timer);channel.port1.close();
+    worker.removeEventListener('statechange',changed);
+    button.disabled=false;button.textContent=old;
+    if(ok)complete();
+    else report('업데이트 보류 · '+(reason||'저장 완료를 확인할 수 없습니다. 작업창을 그대로 두고 다시 시도해 주세요.'));
+  }
+  const timer=setTimeout(()=>finish(false),70000);
+  const changed=()=>{if(worker.state==='redundant')finish(false,'새 버전을 다시 확인해 주세요.')};
+  worker.addEventListener('statechange',changed);
+  channel.port1.onmessage=event=>finish(event.data?.ok,event.data?.message);
+  channel.port1.onmessageerror=()=>finish(false);
+  try{worker.postMessage({type:'YEONY_SAVE_AND_APPLY'},[channel.port2])}catch{finish(false)}
+}
+  let updateNote="";
   let ready = false, detail='';
   let pending = false;
   function changed(reg) {
@@ -213,11 +235,11 @@ function preparePWA(base,notify,watch=()=>{},suite=false){
     $('update').textContent = words('저장 후 업데이트', 'Update after saving');
     $('close').textContent = words('닫기', 'Close');
     $('message').textContent = registration?.waiting
-      ? words('새 버전이 준비되었습니다. 작업을 저장한 뒤 업데이트해 주세요. 화면이 새로고침됩니다.', 'A new version is ready. Save your work before updating; the page will reload.')
+      ? words('열린 작업을 이 기기에 저장하고 업데이트합니다. 저장에 실패하면 업데이트를 보류합니다.', 'Your work will be saved on this device before updating. If saving fails, the update will wait.')
       : installEvent
         ? words('이 도구를 독립된 앱 창에서 열 수 있습니다.', 'Open this tool in its own app window.')
         : words('브라우저 메뉴의 앱 설치 또는 홈 화면에 추가를 이용해 주세요. iPhone·iPad에서는 공유 메뉴에서 홈 화면에 추가를 선택할 수 있습니다.', 'Use Install app or Add to Home Screen in your browser menu. On iPhone and iPad, use Share, then Add to Home Screen.');
-    $('status').textContent = pending ? words('업데이트 준비 완료','Update ready') : detail;
+    $('status').textContent = updateNote || (pending ? words('업데이트 준비 완료','Update ready') : detail);
   }
   function close() { $('panel').hidden = true; $('open').setAttribute('aria-expanded', 'false'); $('open').focus(); }
   $('open').addEventListener('click', () => { const open = $('panel').hidden; $('panel').hidden = !open; $('open').setAttribute('aria-expanded', String(open)); if(open) $('close').focus(); });
@@ -230,8 +252,13 @@ function preparePWA(base,notify,watch=()=>{},suite=false){
     try { await event.prompt(); await event.userChoice; } catch (_) { /* Menu installation remains available. */ }
     draw();
   });
-  $('update').addEventListener('click', () => { if (registration?.waiting) { reloading = true; registration.waiting.postMessage({type: 'SKIP_WAITING'}); } });
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) { reloading = false; location.reload(); } });
+  $('update').addEventListener('click', () => {
+    updateNote='';draw();
+    requestSavedUpdate(registration,$('update'),text=>{updateNote=text;draw()},()=>{
+      updateNote='작업 저장 완료 · 업데이트 적용 중';draw();
+      if(document.querySelector('iframe#application,iframe[allowfullscreen]')===null&&!window.__yeonyWork)location.reload();
+    });
+  });
   window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installEvent = event; draw(); });
   window.addEventListener('appinstalled', () => { installEvent = null; $('panel').hidden = true; draw(); });
   window.addEventListener('online', draw);
@@ -246,7 +273,7 @@ function preparePWA(base,notify,watch=()=>{},suite=false){
     document.body.append(host);draw();prepare();
     setInterval(()=>{if(!document.hidden&&registration)updatePWA(registration).catch(()=>{})},5*60*1000);
     window.addEventListener('online',prepare);
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading)prepare()});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{prepare()});
   }
   if(document.readyState!=='loading')start();else document.addEventListener('DOMContentLoaded',start,{once:true});
 })();
