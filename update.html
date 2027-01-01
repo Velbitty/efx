@@ -151,7 +151,7 @@ const download=el('install-download'),apply=el('install-apply'),check=el('instal
 const install=el('install-confirm'),launch=el('update-launch'),warning=el('install-warning');
 const bar=el('install-progress'),hint=el('install-hint'),status=el('install-state');
 const valid=value=>typeof value==='string'&&/^[a-f0-9]{16}$/.test(value);
-const display=rev=>rev==='174f36e433b2cda8'?'v3.1.19':'빌드 '+rev.slice(0,8);
+const display=rev=>rev==='fd19a5fff62a05d5'?'v3.1.20':rev==='174f36e433b2cda8'?'v3.1.19':'빌드 '+rev.slice(0,8);
 const theme=matchMedia('(prefers-color-scheme: dark)');
 function paint(){
  document.documentElement.dataset.theme=theme.matches?'dark':'light';

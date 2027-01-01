@@ -8,7 +8,7 @@
 
 **Un processeur de timbre analogique qui fonctionne dans le navigateur, et un outil de restauration qui comble les aigus rabotés de l’audio compressé avec pertes.**
 
-`v3.1` · un seul fichier HTML · aucune installation · fonctionne sans connexion Internet · l’audio ne quitte jamais l’appareil
+`v3.1.20` · un seul fichier HTML · aucune installation · fonctionne sans connexion Internet · l’audio ne quitte jamais l’appareil
 
 De la partie 1 à la partie 4, chaque section est rédigée en quatre paragraphes. **Motivation** donne la raison pour laquelle la fonction ou la conception était nécessaire ; **Fondements**, les principes, normes et mesures sur lesquels elle repose ; **Mise en œuvre**, la manière dont elle a réellement été implémentée ; **Justification**, la raison pour laquelle cette méthode a été choisie plutôt qu’une autre, et les résultats mesurés.
 
@@ -2790,7 +2790,7 @@ Les documents sont reliés entre eux par les noms de fichiers d’un même dossi
 
 **Environnement pris en charge.** Le développement et les tests ont été menés en partant du principe d’un fonctionnement fluide sur une version récente de Google Chrome pour ordinateur de bureau. Le fonctionnement est le même sur Edge et les autres navigateurs basés sur Chromium ; sur les autres navigateurs, certains affichages (par exemple l’épaisseur de la barre de défilement à l’intérieur des cartes) ou comportements peuvent différer. Le rendu à 192 · 384 kHz peut ne pas être pris en charge selon le navigateur ; dans ce cas, un avertissement s’affiche avant le démarrage.
 
-**Version actuelle.** v3.1. Les modifications par version figurent dans l’historique des révisions de `index.html`, et le détail de chaque build dans le [journal des modifications](#changelog) ci-dessous.
+**Version actuelle.** v3.1.20. Les modifications par version figurent dans l’historique des révisions de `index.html`, et le détail de chaque build dans le [journal des modifications](#changelog) ci-dessous.
 
 ---
 
@@ -2808,7 +2808,7 @@ On consigne ici ce qui a changé à chaque build. Le build le plus récent vient
 
 | Version | Build | Période | Résumé |
 |---|---|---|---|
-| [3.1](#cl-v31) | 3.1.0 ~ 3.1.19 (20) | 2026-10-11 ~ 2026-12-11 | EQ paramétrique (20 bandes, graphe, spectre, grande fenêtre d’édition, préréglages), Importer AutoEQ (‘AutoEQ 가져오기’) et correction d’écoute, INPUT GAIN au pas de 0.1 dB, agrandissement des cartes et poignée inférieure des cartes qui débordent, polices intégrées (aucune requête externe), mêmes réglages, même fichier, ordre de documentation de la carte HD et champ de valeur des tuiles étroites, police coréenne dans les champs à chasse fixe, compression de SOUNDGOODIZER à AMOUNT 0 et mesure à MACRO 0 %, Comparer à l’original (‘원음 비교’) et Même volume (‘같은 크기’), comparaison sans une carte et unification de la terminologie, prise en compte des préréglages de restauration dans LIVE et détection de la mise en forme du bruit, effet d’allumage, lueur néon, glissement des barres de valeur, ondulation des boutons et icône d’onglet, marches autour de la fréquence de coupure de la restauration des aigus, glisser-déposer des cartes, README en six langues, avis MASTERING 0 % · fichier de licence, suppression de la PWA, glisser avec cartes immobiles et barre entre elles |
+| [3.1](#cl-v31) | 3.1.0 ~ 3.1.20 (21) | 2026-10-11 ~ 2027-01-02 | EQ paramétrique (20 bandes, graphe, spectre, grande fenêtre d’édition, préréglages), Importer AutoEQ (‘AutoEQ 가져오기’) et correction d’écoute, INPUT GAIN au pas de 0.1 dB, agrandissement des cartes et poignée inférieure des cartes qui débordent, polices intégrées (aucune requête externe), mêmes réglages, même fichier, ordre de documentation de la carte HD et champ de valeur des tuiles étroites, police coréenne dans les champs à chasse fixe, compression de SOUNDGOODIZER à AMOUNT 0 et mesure à MACRO 0 %, Comparer à l’original (‘원음 비교’) et Même volume (‘같은 크기’), comparaison sans une carte et unification de la terminologie, prise en compte des préréglages de restauration dans LIVE et détection de la mise en forme du bruit, effet d’allumage, lueur néon, glissement des barres de valeur, ondulation des boutons et icône d’onglet, marches autour de la fréquence de coupure de la restauration des aigus, glisser-déposer des cartes, README en six langues, avis MASTERING 0 % · fichier de licence, suppression de la PWA, glisser avec cartes immobiles et barre entre elles |
 | [3.0](#cl-v30) | 3.0.0 ~ 3.0.36 (37) | 2026-09-28 ~ 2026-10-11 | Interface de console d’enregistrement, carte du flux du signal, console de nuit et de jour, unification de l’affichage de la documentation, animation des cartes, format d’export, profondeur de bits, 384kHz, synchronisation sur f0, source avec mise en forme du bruit, raccord, affichage de la source, raccord par trame, correction des motifs de patch, tests de vérité terrain et nouvelle courbe cible, élargissement de la vérification, AUTO et réglages de restauration, système de noms et préréglages de restauration, tuiles de cartes et défilement, étage de lecture, MACRO et état initial, animation de la carte du flux, équations du traité en TeX, révision des explications, fuite entre canaux de VINYL, phase de l’EQ elliptique |
 | [2.4](#cl-v24) | 2.4.0 ~ 2.4.32 (33) | 2026-09-14 ~ 2026-09-28 | Préréglages et emplacements rapides, reconstruction physique des effets, modèle de disque de VINYL, refonte de la restauration HD, README |
 | [2.3](#cl-v23) | 2.3.0 ~ 2.3.29 (30) | 2026-03-06 ~ 2026-09-14 | Analyseur A/B, pré-écoute LIVE, INPUT GAIN, ordre identique dans les deux moteurs, cinq documents et index général |
@@ -2819,6 +2819,10 @@ On consigne ici ce qui a changé à chaque build. Le build le plus récent vient
 ### 3.1
 
 C’est la version qui ajoute la carte PARAMETRIC EQ. On peut placer jusqu’à 20 bandes, les modifier en les faisant glisser sur le graphe et, pendant la lecture, voir superposés les spectres avant et après l’EQ. Le graphe est tracé à partir de la réponse des mêmes filtres que ceux qui produisent le son : on entend ce qui est dessiné. La correction d’écoute (‘모니터 보정’) a aussi été ajoutée : elle lit les fichiers de correction AutoEQ et égalise, à la lecture seulement, le casque utilisé pour l’écoute. Il y a enfin la comparaison, qui fait entendre la version traitée à volume égal face au son original ou au son privé d’une carte.
+
+#### 3.1.20 — 2027-01-02
+
+- Le bouton de mise à jour en haut à droite ouvre la page d’installation et de mise à jour dans un nouvel onglet. Lors de la première installation, vous pouvez revenir à l’application une fois tous les fichiers nécessaires téléchargés.
 
 #### 3.1.19 — 2026-12-11
 

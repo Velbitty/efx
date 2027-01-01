@@ -8,7 +8,7 @@
 
 **An analog-tone processor that runs in the browser, and a restoration tool that fills in the highs shaved off lossy-compressed audio.**
 
-`v3.1` · single HTML file · no installation · works without an internet connection · audio never leaves your device
+`v3.1.20` · single HTML file · no installation · works without an internet connection · audio never leaves your device
 
 Each section from Part 1 to Part 4 is written in four paragraphs. **Motivation** is why the feature or design was needed, **Basis** is the principles, standards and measurements it rests on, **Method** is how it was actually implemented, and **Rationale** is why that method was chosen over others, together with the measured results.
 
@@ -2790,7 +2790,7 @@ The documents link to each other by file name within the same folder, so if you 
 
 **Supported environment.** It was developed and tested on the assumption that it runs smoothly in the latest desktop Google Chrome. It behaves the same in Edge and other Chromium-based browsers; in other browsers some display details (e.g. the thickness of the scrollbars inside cards) or behavior may differ. 192 · 384 kHz rendering may not be supported in some browsers, in which case a notice is shown before starting.
 
-**Current version.** v3.1. The per-version revision notes are in the revision history of `index.html`, and the detailed changes in each build are in the [Changelog](#changelog) below.
+**Current version.** v3.1.20. The per-version revision notes are in the revision history of `index.html`, and the detailed changes in each build are in the [Changelog](#changelog) below.
 
 ---
 
@@ -2808,7 +2808,7 @@ This records what changed in each build. The newest build comes first.
 
 | Version | Builds | Period | Summary |
 |---|---|---|---|
-| [3.1](#cl-v31) | 3.1.0 ~ 3.1.19 (20 builds) | 2026-10-11 ~ 2026-12-11 | Parametric EQ (20 bands · graph · spectrum · large editor window · presets), Import AutoEQ · Monitor Correction, INPUT GAIN in 0.1 dB steps, card expand · bottom handle for overflowing cards, embedded fonts (no external requests), same settings give the same file, document order of the HD cards · value fields in narrow tiles, Korean font in fixed-width fields, SOUNDGOODIZER compression at AMOUNT 0 · MACRO 0 % measurements, Compare to Original · Same Loudness, comparing with one card removed · consistent terminology, restoration presets reflected in LIVE · shaping detection, power-on effect · neon glow · value-bar glide · button ripple · tab icon, steps near the cutoff in HF restoration, card dragging, README in six languages, MASTERING 0 % notice · license file, PWA removal, dragging with cards kept still and a bar between them |
+| [3.1](#cl-v31) | 3.1.0 ~ 3.1.20 (21 builds) | 2026-10-11 ~ 2027-01-02 | Parametric EQ (20 bands · graph · spectrum · large editor window · presets), Import AutoEQ · Monitor Correction, INPUT GAIN in 0.1 dB steps, card expand · bottom handle for overflowing cards, embedded fonts (no external requests), same settings give the same file, document order of the HD cards · value fields in narrow tiles, Korean font in fixed-width fields, SOUNDGOODIZER compression at AMOUNT 0 · MACRO 0 % measurements, Compare to Original · Same Loudness, comparing with one card removed · consistent terminology, restoration presets reflected in LIVE · shaping detection, power-on effect · neon glow · value-bar glide · button ripple · tab icon, steps near the cutoff in HF restoration, card dragging, README in six languages, MASTERING 0 % notice · license file, PWA removal, dragging with cards kept still and a bar between them |
 | [3.0](#cl-v30) | 3.0.0 ~ 3.0.36 (37 builds) | 2026-09-28 ~ 2026-10-11 | Recording-console interface, signal flow map, night and day consoles, unified documentation screens, card motion, export format · bit depth · 384kHz · f0 sync · noise-shaped source · seam · source display · per-frame seam · patch-pattern correction · ground-truth test and new target curve · broader verification · AUTO and restoration controls · naming system and restoration presets · card tiles and scrolling · playback stage · MACRO and default state · flow map motion · TeX equations in the Treatise · explanation cleanup · VINYL channel leakage · elliptical EQ phase |
 | [2.4](#cl-v24) | 2.4.0 ~ 2.4.32 (33 builds) | 2026-09-14 ~ 2026-09-28 | Presets and quick slots, physical rebuild of the effects, VINYL record model, HD restoration redesign, README |
 | [2.3](#cl-v23) | 2.3.0 ~ 2.3.29 (30 builds) | 2026-03-06 ~ 2026-09-14 | A/B analyzer, LIVE preview, INPUT GAIN, matching order in the two engines, the five documents and the Index |
@@ -2819,6 +2819,10 @@ This records what changed in each build. The newest build comes first.
 ### 3.1
 
 This version adds the PARAMETRIC EQ card. You can place up to 20 bands and edit them by dragging on the graph, and during playback the spectra before and after the EQ are overlaid. The graph is drawn from the response of the same filters that make the sound, so it sounds as drawn. It also adds Monitor Correction, which reads AutoEQ correction files to flatten the headphones you listen with, in playback only. There is also Compare, which lets you hear the processed version against the original sound or against the sound with one card removed, at the same loudness.
+
+#### 3.1.20 — 2027-01-02
+
+- The Update button in the top right opens installation and updates in a new tab. On first installation, you can return to the app once all required files are ready.
 
 #### 3.1.19 — 2026-12-11
 

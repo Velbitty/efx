@@ -8,7 +8,7 @@
 
 **Un procesador de timbre analógico que funciona en el navegador y una herramienta de restauración que rellena los agudos recortados del audio comprimido con pérdida.**
 
-`v3.1` · un único archivo HTML · sin instalación · funciona sin conexión a internet · el audio no sale del dispositivo
+`v3.1.20` · un único archivo HTML · sin instalación · funciona sin conexión a internet · el audio no sale del dispositivo
 
 De la Parte 1 a la Parte 4, cada sección se escribe en cuatro párrafos. **Motivación** es la razón por la que hacía falta esa función o ese diseño; **Fundamentos**, los principios, normas y mediciones en que se basa; **Implementación**, el método realmente implementado; y **Justificación**, la razón por la que se eligió ese método en lugar de otros, junto con los resultados medidos.
 
@@ -2790,7 +2790,7 @@ Los documentos se enlazan entre sí por el nombre de archivo dentro de la misma 
 
 **Entorno compatible.** Se ha desarrollado y probado partiendo de que funcione con fluidez en la versión más reciente de Google Chrome para escritorio. Funciona igual en Edge y otros navegadores basados en Chromium; en otros navegadores, algunos elementos visuales (por ejemplo, el grosor de la barra de desplazamiento dentro de las tarjetas) o comportamientos pueden diferir. Según el navegador, el renderizado a 192 · 384 kHz puede no estar disponible; en ese caso se muestra un aviso antes de empezar.
 
-**Versión actual.** v3.1. Los cambios por versión están en el historial de revisiones de `index.html`, y los cambios detallados de cada compilación, en el [Registro de cambios](#changelog) más abajo.
+**Versión actual.** v3.1.20. Los cambios por versión están en el historial de revisiones de `index.html`, y los cambios detallados de cada compilación, en el [Registro de cambios](#changelog) más abajo.
 
 ---
 
@@ -2808,7 +2808,7 @@ Se anota lo que cambió en cada compilación. La compilación más reciente va a
 
 | Versión | Compilación | Periodo | Resumen |
 |---|---|---|---|
-| [3.1](#cl-v31) | 3.1.0 ~ 3.1.19 (20) | 2026-10-11 ~ 2026-12-11 | EQ paramétrico (20 bandas, gráfica, espectro, ventana de edición grande, preajustes), importación de AutoEQ y corrección de escucha, INPUT GAIN en pasos de 0.1 dB, ampliación de tarjetas y control inferior (de redimensionado) de las tarjetas que desbordan, fuentes incrustadas (sin solicitudes externas), mismos ajustes, mismo archivo, orden de documentación de las tarjetas HD y casillas de valor en mosaicos estrechos, fuente coreana en las celdas de ancho fijo, compresión de SOUNDGOODIZER con AMOUNT 0 y medición de MACRO 0 %, comparación con el original y mismo volumen, comparación quitando una tarjeta y unificación de términos, aplicación de los preajustes de restauración a LIVE y detección del modelado de ruido, efecto de encendido, neón, deslizamiento de la barra de valor, onda del botón e icono de pestaña, escalones cerca de la frecuencia de corte en la restauración de agudos, arrastre de tarjetas, README en seis idiomas, aviso de MASTERING 0 % · archivo de licencia, retirada de la PWA, arrastre con tarjetas quietas y barra entre ellas |
+| [3.1](#cl-v31) | 3.1.0 ~ 3.1.20 (21) | 2026-10-11 ~ 2027-01-02 | EQ paramétrico (20 bandas, gráfica, espectro, ventana de edición grande, preajustes), importación de AutoEQ y corrección de escucha, INPUT GAIN en pasos de 0.1 dB, ampliación de tarjetas y control inferior (de redimensionado) de las tarjetas que desbordan, fuentes incrustadas (sin solicitudes externas), mismos ajustes, mismo archivo, orden de documentación de las tarjetas HD y casillas de valor en mosaicos estrechos, fuente coreana en las celdas de ancho fijo, compresión de SOUNDGOODIZER con AMOUNT 0 y medición de MACRO 0 %, comparación con el original y mismo volumen, comparación quitando una tarjeta y unificación de términos, aplicación de los preajustes de restauración a LIVE y detección del modelado de ruido, efecto de encendido, neón, deslizamiento de la barra de valor, onda del botón e icono de pestaña, escalones cerca de la frecuencia de corte en la restauración de agudos, arrastre de tarjetas, README en seis idiomas, aviso de MASTERING 0 % · archivo de licencia, retirada de la PWA, arrastre con tarjetas quietas y barra entre ellas |
 | [3.0](#cl-v30) | 3.0.0 ~ 3.0.36 (37) | 2026-09-28 ~ 2026-10-11 | Pantalla de consola de grabación, mapa del flujo de señal, consola nocturna y diurna, unificación de las pantallas de documentación, movimiento de las tarjetas, formato de exportación, profundidad de bits, 384kHz, sincronía con f0, original con modelado de ruido, uniones, indicación del original, uniones por trama, corrección del patrón de parches, prueba con referencia real y nueva curva objetivo, ampliación de la verificación, AUTO y controles de restauración, sistema de nombres y preajustes de restauración, mosaico de tarjetas y desplazamiento, etapa de reproducción, MACRO y estado inicial, movimiento del mapa del flujo, ecuaciones del Tratado en TeX, revisión de las explicaciones, fuga entre canales de VINYL, fase del EQ elíptico |
 | [2.4](#cl-v24) | 2.4.0 ~ 2.4.32 (33) | 2026-09-14 ~ 2026-09-28 | Preajustes y ranuras rápidas, reconstrucción física de los efectos, modelo de disco de VINYL, rediseño de la restauración HD, README |
 | [2.3](#cl-v23) | 2.3.0 ~ 2.3.29 (30) | 2026-03-06 ~ 2026-09-14 | Analizador A/B, preescucha LIVE, INPUT GAIN, mismo orden en los dos motores, cinco documentos e Índice general |
@@ -2819,6 +2819,10 @@ Se anota lo que cambió en cada compilación. La compilación más reciente va a
 ### 3.1
 
 Versión que añade la tarjeta de EQ paramétrico. Admite hasta 20 bandas, que se corrigen arrastrando en la gráfica, y durante la reproducción se ven superpuestos los espectros antes y después del EQ. La gráfica se dibuja con la respuesta de los mismos filtros que producen el sonido, así que suena tal como se dibuja. También se añadió la corrección de escucha, que lee archivos de corrección de AutoEQ y ecualiza los auriculares con que se escucha solo en la reproducción. Además hay una función de comparación que permite escuchar la versión procesada frente al sonido original, o frente al sonido sin una de las tarjetas, al mismo volumen.
+
+#### 3.1.20 — 2027-01-02
+
+- El botón de actualización de la esquina superior derecha abre la página de instalación y actualización en una pestaña nueva. En la primera instalación podrás volver a la aplicación cuando se hayan descargado todos los archivos necesarios.
 
 #### 3.1.19 — 2026-12-11
 
