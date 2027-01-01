@@ -4,34 +4,8 @@
   'use strict';
   if (window.top !== window || !/^https?:$/.test(location.protocol) || !('serviceWorker' in navigator)) return;
   const base = new URL('./', location.href);
-  const english = () => document.documentElement.lang.startsWith('en');
-  const words = (ko, en) => english() ? en : ko;
-  let installEvent = null;
   let registration = null;
-function requestSavedUpdate(reg,button,report,complete){
-  if(button.disabled)return;
-  const worker=reg?.waiting;
-  if(!worker){report('대기 중인 업데이트가 없습니다.');return}
-  const channel=new MessageChannel(),old=button.textContent;
-  button.disabled=true;button.textContent='작업 저장 중…';
-  let finished=false;
-  function finish(ok,reason){
-    if(finished)return;
-    finished=true;clearTimeout(timer);channel.port1.close();
-    worker.removeEventListener('statechange',changed);
-    button.disabled=false;button.textContent=old;
-    if(ok)complete();
-    else report('업데이트 보류 · '+(reason||'저장 완료를 확인할 수 없습니다. 작업창을 그대로 두고 다시 시도해 주세요.'));
-  }
-  const timer=setTimeout(()=>finish(false),70000);
-  const changed=()=>{if(worker.state==='redundant')finish(false,'새 버전을 다시 확인해 주세요.')};
-  worker.addEventListener('statechange',changed);
-  channel.port1.onmessage=event=>finish(event.data?.ok,event.data?.message);
-  channel.port1.onmessageerror=()=>finish(false);
-  try{worker.postMessage({type:'YEONY_SAVE_AND_APPLY'},[channel.port2])}catch{finish(false)}
-}
-  let updateNote="";
-  let ready = false, detail='';
+  let detail = '';
   let pending = false;
   function changed(reg) {
     registration = reg;
@@ -211,66 +185,22 @@ function preparePWA(base,notify,watch=()=>{},suite=false){
 }
 
 
-  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const host = document.createElement('velvitty-pwa');
-  const shadow = host.attachShadow({mode: 'open'});
-  shadow.innerHTML = `<style>
-    :host{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:10000;font:13px/1.55 system-ui,-apple-system,sans-serif;color:#f5f5f5;text-align:left;letter-spacing:normal}
-    *{box-sizing:border-box}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #c5b5ff;outline-offset:3px}
-    .open{border:1px solid #ffffff3d;border-radius:99px;padding:9px 13px;background:#222128;color:#fff;box-shadow:0 3px 16px #0002;min-height:40px}
-    .panel{width:min(310px,calc(100vw - 24px));margin-bottom:8px;padding:18px;border:1px solid #ffffff38;border-radius:18px;background:#24232b;box-shadow:0 8px 40px #0004}
-    [hidden]{display:none!important}h2{font-size:16px;margin:0 0 9px}p{margin:8px 0;color:#dddce5}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-    .action{border:1px solid #ffffff38;border-radius:9px;background:#eee9ff;color:#24202e;padding:8px 12px;min-height:40px}.close{background:transparent;color:#fff}.status{font-size:12px;color:#c4c1d0}
-    @media print{:host{display:none}}
-  </style><section class="panel" id="panel" aria-labelledby="title" hidden><h2 id="title"></h2><p id="message"></p><p class="status" id="status" role="status" aria-live="polite"></p><div class="actions"><button class="action" id="install" hidden></button><button class="action" id="update" hidden></button><button class="action close" id="close"></button></div></section><button class="open" id="open" aria-expanded="false" aria-controls="panel"></button>`;
-  const $ = id => shadow.getElementById(id);
+  // Keep the editor and any unsaved work open while update.html prepares the release.
+  const editor = () => document.querySelector('iframe#application, iframe[allowfullscreen]');
   function draw() {
-    $('title').textContent = words('앱으로 사용하기', 'Use as an app');
-    $('open').textContent = pending ? words('새 버전 있음', 'Update available') : words('앱 설치', 'Install app');
-    if(standalone()&&!pending&&!ready)$('open').textContent=words('오프라인 준비 상태','Offline status');
-    $('open').hidden = standalone() && !pending && ready;
-    $('install').hidden = !installEvent || standalone();
-    $('install').textContent = words('설치하기', 'Install');
-    $('update').hidden = !pending;
-    $('update').textContent = words('저장 후 업데이트', 'Update after saving');
-    $('close').textContent = words('닫기', 'Close');
-    $('message').textContent = registration?.waiting
-      ? words('열린 작업을 이 기기에 저장하고 업데이트합니다. 저장에 실패하면 업데이트를 보류합니다.', 'Your work will be saved on this device before updating. If saving fails, the update will wait.')
-      : installEvent
-        ? words('이 도구를 독립된 앱 창에서 열 수 있습니다.', 'Open this tool in its own app window.')
-        : words('브라우저 메뉴의 앱 설치 또는 홈 화면에 추가를 이용해 주세요. iPhone·iPad에서는 공유 메뉴에서 홈 화면에 추가를 선택할 수 있습니다.', 'Use Install app or Add to Home Screen in your browser menu. On iPhone and iPad, use Share, then Add to Home Screen.');
-    $('status').textContent = updateNote || (pending ? words('업데이트 준비 완료','Update ready') : detail);
+    const link = document.getElementById('btnUpdate') || editor()?.contentDocument?.getElementById('btnUpdate');
+    if (!link) return;
+    link.toggleAttribute('data-pending', pending);
+    link.setAttribute('aria-label', pending ? '새 버전 있음 · 업데이트 (새 탭)' : '업데이트 (새 탭)');
+    link.title = (pending ? '새 버전 있음' : '앱 설치 및 업데이트') + ' (새 탭)' + (detail ? ' · ' + detail : '');
   }
-  function close() { $('panel').hidden = true; $('open').setAttribute('aria-expanded', 'false'); $('open').focus(); }
-  $('open').addEventListener('click', () => { const open = $('panel').hidden; $('panel').hidden = !open; $('open').setAttribute('aria-expanded', String(open)); if(open) $('close').focus(); });
-  $('close').addEventListener('click', close);
-  shadow.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
-  $('install').addEventListener('click', async () => {
-    if (!installEvent) return;
-    const event = installEvent;
-    installEvent = null;
-    try { await event.prompt(); await event.userChoice; } catch (_) { /* Menu installation remains available. */ }
+  function prepare() {
+    preparePWA(base, text => { detail = text; draw(); }, reg => { if (reg !== registration) changed(reg); });
+  }
+  function start() {
+    editor()?.addEventListener('load', draw);
     draw();
-  });
-  $('update').addEventListener('click', () => {
-    updateNote='';draw();
-    requestSavedUpdate(registration,$('update'),text=>{updateNote=text;draw()},()=>{
-      updateNote='작업 저장 완료 · 업데이트 적용 중';draw();
-      if(document.querySelector('iframe#application,iframe[allowfullscreen]')===null&&!window.__yeonyWork)location.reload();
-    });
-  });
-  window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installEvent = event; draw(); });
-  window.addEventListener('appinstalled', () => { installEvent = null; $('panel').hidden = true; draw(); });
-  window.addEventListener('online', draw);
-  window.addEventListener('offline', draw);
-  new MutationObserver(draw).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
-  matchMedia('(display-mode: standalone)').addEventListener?.('change', draw);
-  function prepare(){
-    preparePWA(base,(text,ok)=>{detail=text;ready=ok;draw()},reg=>{if(reg!==registration)changed(reg)});
-  }
-  function start(){
-    if(document.querySelector('velvitty-pwa'))return;
-    document.body.append(host);draw();prepare();
+    prepare();
     setInterval(()=>{if(!document.hidden&&registration)updatePWA(registration).catch(()=>{})},5*60*1000);
     window.addEventListener('online',prepare);
     navigator.serviceWorker.addEventListener('controllerchange',()=>{prepare()});

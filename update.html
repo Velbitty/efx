@@ -68,12 +68,14 @@ progress::-moz-progress-bar{background:var(--blue);border-radius:99px}
   cursor:pointer;font:inherit;letter-spacing:inherit;font-size:14.5px;font-weight:700;line-height:1.4;touch-action:manipulation}
 .btn.main{background:var(--soft);color:var(--soft-ink);border-color:var(--soft-line)}
 .btn.primary{background:var(--ink);color:var(--on);border-color:var(--ink)}
-.btn:not(:disabled):hover{border-color:var(--ink)}
+.btn:not(:disabled):not([aria-disabled]):hover{border-color:var(--ink)}
 .btn:disabled{opacity:.65;cursor:wait}
+header a[aria-disabled]{cursor:not-allowed}
+#update-back[aria-disabled]{opacity:.55}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){
   .btn{transition:border-color .15s,transform .08s}
-  .btn:not(:disabled):active{transform:translateY(1px)}
+  .btn:not(:disabled):not([aria-disabled]):active{transform:translateY(1px)}
   progress::-webkit-progress-value{transition:width .18s}
 }
 .guide ul{margin:0;padding-left:18px;color:var(--pencil);font-size:14px}
@@ -104,9 +106,9 @@ footer{font-size:13px;color:var(--pencil);padding:2px 4px;line-height:1.65}
 <body>
 <main id="update-center">
   <header>
-    <a class="brand" id="update-brand-link" href="./analog-soul-dsp.html"><img src="./pwa-icon-192.png" alt="" width="32" height="32">
+    <a class="brand" id="update-brand-link" role="link" aria-disabled="true" title="설치 파일을 모두 받으면 앱으로 돌아갈 수 있습니다."><img src="./pwa-icon-192.png" alt="" width="32" height="32">
 <span>Analog Soul</span><span class="badge">오프라인 PWA</span></a>
-    <a class="btn" id="update-back" href="./analog-soul-dsp.html"><span aria-hidden="true">←</span>앱으로 돌아가기</a>
+    <a class="btn" id="update-back" role="link" aria-disabled="true" title="설치 파일을 모두 받으면 앱으로 돌아갈 수 있습니다."><span aria-hidden="true">←</span>앱으로 돌아가기</a>
   </header>
   <section class="card" aria-labelledby="update-heading">
     <h1 id="update-heading">앱 설치 및 업데이트</h1>
@@ -149,7 +151,7 @@ const download=el('install-download'),apply=el('install-apply'),check=el('instal
 const install=el('install-confirm'),launch=el('update-launch'),warning=el('install-warning');
 const bar=el('install-progress'),hint=el('install-hint'),status=el('install-state');
 const valid=value=>typeof value==='string'&&/^[a-f0-9]{16}$/.test(value);
-const display=rev=>rev==='3ea4997571f2ea02'?'v3.1.19':'빌드 '+rev.slice(0,8);
+const display=rev=>rev==='174f36e433b2cda8'?'v3.1.19':'빌드 '+rev.slice(0,8);
 const theme=matchMedia('(prefers-color-scheme: dark)');
 function paint(){
  document.documentElement.dataset.theme=theme.matches?'dark':'light';
@@ -223,15 +225,44 @@ function owned(reg){
   throw Error('다른 앱이 이 주소를 사용하고 있습니다. 앱 주소를 확인하세요.');
  return reg;
 }
+const prefix='velvitty-pwa:efx:'+encodeURIComponent(scope)+':';
+async function savedRevisions(){
+ const keys=await window.caches?.keys().catch(()=>[])||[];
+ return keys.filter(k=>k.startsWith(prefix)&&/^[0-9a-f]{16}:shell$/.test(k.slice(prefix.length))).map(k=>k.slice(prefix.length,prefix.length+16));
+}
+function allowReturn(){
+ for(const link of [el('update-brand-link'),el('update-back')]){
+  link.href=launch.href;
+  link.removeAttribute('aria-disabled');
+  link.removeAttribute('title');
+ }
+}
+// Installation finishes before activation. Check the running shell independently
+// of the release server, including when a newer worker is still waiting.
+async function checkReturn(){
+ try{
+  const reg=owned(await sw.getRegistration(scope));
+  if(reg?.active?.state==='activating'){
+   reg.active.addEventListener('statechange',checkReturn,{once:true});
+   return;
+  }
+  if(reg?.active?.state!=='activated')return;
+  const revisions=await savedRevisions();
+  if(!revisions.length||(reg.waiting&&revisions.length===1))return;
+  // Activation removes earlier shells. The candidate cache is created last.
+  const cacheName=prefix+revisions[0]+':shell';
+  const files=['studio.html', 'pwa.js', 'analog-soul-dsp.html'];
+  const saved=await Promise.all(files.map(file=>caches.match(scope+file,{cacheName})));
+  if(saved.every(response=>response?.ok))allowReturn();
+ }catch{} // Keep first-time navigation disabled until preparation succeeds.
+}
 async function inspect(){
  latest='';
  el('install-server').hidden=true;
  latest=await fetchLatest();
  registration=owned(await sw.getRegistration(scope));
  // Cache names describe downloaded files only. Never infer home-screen installation.
- const prefix='velvitty-pwa:efx:'+encodeURIComponent(scope)+':';
- const keys=await window.caches?.keys().catch(()=>[])||[];
- const revisions=keys.filter(k=>k.startsWith(prefix)&&/^[0-9a-f]{16}:shell$/.test(k.slice(prefix.length))).map(k=>k.slice(prefix.length,prefix.length+16));
+ const revisions=await savedRevisions();
  const saved=registration?.active&&revisions.length===1?revisions[0]:'';
  el('install-local').textContent=saved?'저장된 파일 '+display(saved):registration?.active?'앱 파일 확인 필요':'처음 설치';
  download.textContent=registration?.waiting?'업데이트 준비':!registration?.active?'설치 파일 받기':saved===latest?'오프라인 준비 확인':'업데이트 받기';
@@ -295,7 +326,7 @@ async function prepare(){
 }
 function complete(worker){
  if(worker!==registration.active||worker.state!=='activated')throw Error('버전이 변경됐습니다. 다시 확인하세요.');
- candidate=null;ready=true;
+ candidate=null;ready=true;allowReturn();
  el('install-local').textContent='저장된 파일 '+display(latest);
  note('오프라인 실행 준비 완료 · '+display(latest),'ok');
 }
@@ -333,6 +364,9 @@ if(!isSecureContext||!sw){
  note('HTTPS와 서비스 워커를 지원하는 브라우저에서 이 페이지를 열어 주세요.','warn');
  launch.hidden=false;return;
 }
+sw.addEventListener('controllerchange',checkReturn);
+window.addEventListener('pageshow',e=>{if(e.persisted)checkReturn()});
+checkReturn();
 check.onclick();
 })();
 </script>
