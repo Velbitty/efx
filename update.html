@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff6ed">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Analog Soul · 앱 설치 및 업데이트</title>
+<link rel="icon" href="./pwa-icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{
+  --paper:#fff6ed;--sheet:#fcfdff;--ink:#1a2231;--pencil:#526071;--line:#bfd0df;--faint:#dce7ef;
+  --soft:#ffdfbd;--soft-ink:#1a2231;--soft-line:#ebbf88;--blue:#7a4316;--focus:#1c63bd;
+  --green:#14614c;--caution:#805006;--danger:#9c3025;--on:#fcfdff;color-scheme:light;
+}
+:root[data-theme=dark]{
+  --paper:#15181d;--sheet:#1e232b;--ink:#eff2f6;--pencil:#bdc7d3;--line:#455262;--faint:#353c46;
+  --soft:#50421c;--soft-ink:#fff3b7;--soft-line:#8f7936;--blue:#afd9ff;--focus:#92baff;
+  --green:#97e0cc;--caution:#ffe28a;--danger:#ffaea3;--on:#15181d;color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);min-height:100vh;min-height:100svh;
+  display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  font:15.5px/1.68 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",system-ui,sans-serif;
+  word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.023em;-webkit-text-size-adjust:100%}
+main{width:min(560px,100%);min-width:0;display:flex;flex-direction:column;gap:14px}
+header,.brand,.controls,.btn,.progress-head,.badge{display:flex;align-items:center}
+header,.progress-head{justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:4px 2px}
+a{color:inherit;text-decoration:none}
+.brand{gap:9px;font:800 22px/1.35 system-ui,sans-serif;letter-spacing:-.055em}
+.brand img{width:32px;height:32px;flex:none}
+.brand img{border-radius:22%}
+.badge{font:700 12px/1.6 Pretendard,system-ui,sans-serif;letter-spacing:0;padding:2px 9px;border-radius:99px;
+  background:var(--soft);color:var(--soft-ink);border:1px solid var(--soft-line)}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:18px;
+  padding:clamp(20px,4.5vw,28px);box-shadow:0 6px 24px #1a223108}
+h1,h2{font-weight:760;line-height:1.35;letter-spacing:-.04em}
+h1{margin:0 0 8px;font-size:23px}
+h2{margin:0 0 10px;font-size:17px}
+#install-version{display:flex;align-items:baseline;gap:3px 13px;flex-wrap:wrap;margin:0 0 12px;font-size:14px;color:var(--pencil);font-variant-numeric:tabular-nums}
+#install-state,.hint,.progress,.warning{margin:0;padding:12px 14px;border-radius:12px;background:var(--paper);border:1px solid var(--faint)}
+#install-state{border-left:4px solid var(--blue);font-weight:700;min-height:3.2em;text-wrap:balance}
+#install-state[data-tone=ok]{border-left-color:var(--green)}
+#install-state[data-tone=warn]{border-left-color:var(--caution)}
+#install-state[data-tone=danger]{border-left-color:var(--danger);color:var(--danger)}
+#install-size{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;
+  margin:14px 2px 0;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+#install-size strong{color:var(--blue);font-size:19px;line-height:1.4;white-space:nowrap}
+#install-size small{width:100%;color:var(--pencil);font-size:13px;font-weight:450}
+.progress,.warning,.hint{margin-top:12px;font-size:14px}
+.progress-head{font-size:13px;line-height:1.5;font-weight:670;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.progress-head small{font:inherit;color:var(--pencil);white-space:nowrap}
+#install-transfer{margin:6px 0 0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--pencil)}
+progress{display:block;width:100%;height:11px;border:none;border-radius:99px;accent-color:var(--blue);overflow:hidden}
+progress::-webkit-progress-bar{background:var(--faint);border-radius:99px}
+progress::-webkit-progress-value{background:var(--blue);border-radius:99px}
+progress::-moz-progress-bar{background:var(--blue);border-radius:99px}
+.warning{background:var(--soft);border-color:var(--soft-line);color:var(--soft-ink)}
+.controls{gap:9px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;justify-content:center;gap:7px;min-height:44px;padding:8px 16px;
+  border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);
+  cursor:pointer;font:inherit;letter-spacing:inherit;font-size:14.5px;font-weight:700;line-height:1.4;touch-action:manipulation}
+.btn.main{background:var(--soft);color:var(--soft-ink);border-color:var(--soft-line)}
+.btn.primary{background:var(--ink);color:var(--on);border-color:var(--ink)}
+.btn:not(:disabled):hover{border-color:var(--ink)}
+.btn:disabled{opacity:.65;cursor:wait}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  .btn{transition:border-color .15s,transform .08s}
+  .btn:not(:disabled):active{transform:translateY(1px)}
+  progress::-webkit-progress-value{transition:width .18s}
+}
+.guide ul{margin:0;padding-left:18px;color:var(--pencil);font-size:14px}
+.guide li+li{margin-top:8px}
+.guide li::marker{color:var(--blue)}
+.guide b{color:var(--ink)}
+footer{font-size:13px;color:var(--pencil);padding:2px 4px;line-height:1.65}
+@media(max-width:430px){
+  body{padding-inline:max(13px,env(safe-area-inset-left)) max(13px,env(safe-area-inset-right))}
+  .brand{gap:6px;font-size:19px}
+  .brand img{width:27px;height:27px}
+  .badge{font-size:11px;padding:2px 7px}
+  .btn{font-size:14px;padding-inline:11px}
+  #update-back{min-height:39px;padding-inline:10px;font-size:13px}
+  .controls .btn{flex:1 0 auto}
+  .card{padding:18px}
+  #install-version{gap:1px;font-size:13.5px;flex-direction:column}
+  h1{font-size:21px}
+}
+@media(max-width:359px){
+  .brand{display:grid;grid-template-columns:auto 1fr;row-gap:3px}
+  .badge{grid-column:1/-1;justify-self:start}
+  .controls{gap:7px}
+  .controls .btn{padding-inline:8px}
+}
+</style>
+</head>
+<body>
+<main id="update-center">
+  <header>
+    <a class="brand" id="update-brand-link" href="./analog-soul-dsp.html"><img src="./pwa-icon-192.png" alt="" width="32" height="32">
+<span>Analog Soul</span><span class="badge">오프라인 PWA</span></a>
+    <a class="btn" id="update-back" href="./analog-soul-dsp.html"><span aria-hidden="true">←</span>앱으로 돌아가기</a>
+  </header>
+  <section class="card" aria-labelledby="update-heading">
+    <h1 id="update-heading">앱 설치 및 업데이트</h1>
+    <p id="install-version"><span id="install-local">설치된 버전을 확인하고 있습니다.</span><span id="install-server" hidden></span></p>
+    <p id="install-state" role="status" aria-live="polite" aria-atomic="true">오프라인 준비 상태를 확인하고 있습니다.</p>
+    <div id="install-size" hidden><span></span><strong></strong><small></small></div>
+    <div id="install-progress-wrap" class="progress" hidden>
+      <div class="progress-head"><span id="install-progress-label">버전 확인 중</span><small id="install-progress-text"></small></div>
+      <progress id="install-progress" max="100" aria-label="확인한 파일 진행률" aria-describedby="install-transfer"></progress>
+      <p id="install-transfer" hidden></p>
+    </div>
+    <p id="install-warning" class="warning" hidden>새 버전을 적용하면 열린 편집기가 다시 시작될 수 있습니다. 먼저 작업을 저장하세요. 저장을 확인할 수 없으면 업데이트가 중단됩니다.</p>
+    <div class="controls">
+      <button type="button" id="install-download" class="btn primary" aria-describedby="install-size" hidden>업데이트 받기</button>
+      <button type="button" id="install-apply" class="btn primary" hidden>업데이트 하기</button>
+      <button type="button" id="install-confirm" class="btn main" hidden>앱 설치하기</button>
+      <button type="button" id="install-check" class="btn" hidden>업데이트 확인</button>
+      <a id="update-launch" class="btn main" href="./analog-soul-dsp.html" hidden>앱 열기</a>
+    </div>
+    <p id="install-hint" class="hint" role="status" aria-live="polite" hidden></p>
+    <noscript>설치와 업데이트 확인을 사용하려면 자바스크립트를 켜 주세요.</noscript>
+  </section>
+  <section class="card guide" aria-labelledby="guide-heading">
+    <h2 id="guide-heading">오프라인 설치 · 개인정보 안내</h2>
+    <ul>
+      <li><b>앱 설치</b> 파일 준비가 끝나면 앱 설치하기를 누르세요. iPhone과 iPad에서는 Safari로 앱을 열고 공유 메뉴에서 홈 화면에 추가를 선택하세요.</li>
+      <li><b>업데이트</b> 작업을 먼저 저장하세요. 새 파일을 받은 뒤 업데이트 적용을 누르고 저장 여부를 확인해 주세요.</li>
+      <li><b>개인정보 보호</b> 이 페이지는 앱의 배포 정보와 설치 파일을 확인합니다. 작업 파일과 입력 내용은 업데이트 서버로 보내지 않습니다.</li>
+    </ul>
+  </section>
+  <footer>홈 화면 앱과 브라우저는 저장 공간이 다를 수 있습니다. 홈 화면에 설치했다면 해당 앱에서도 업데이트를 확인하세요.</footer>
+</main>
+<script>
+'use strict';
+(()=>{
+const el=id=>document.getElementById(id);
+const scope=new URL('./',location.href).href;
+const sw=navigator.serviceWorker;
+const download=el('install-download'),apply=el('install-apply'),check=el('install-check');
+const install=el('install-confirm'),launch=el('update-launch'),warning=el('install-warning');
+const bar=el('install-progress'),hint=el('install-hint'),status=el('install-state');
+const valid=value=>typeof value==='string'&&/^[a-f0-9]{16}$/.test(value);
+const display=rev=>rev==='3ea4997571f2ea02'?'v3.1.19':'빌드 '+rev.slice(0,8);
+const theme=matchMedia('(prefers-color-scheme: dark)');
+function paint(){
+ document.documentElement.dataset.theme=theme.matches?'dark':'light';
+ document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+}
+paint();
+theme.addEventListener?.('change',paint);
+let busy=false,latest='',registration,candidate,confirmed=false,ready=false,installEvent,installed=false;
+const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+function note(message,tone=''){
+ status.textContent=message;
+ status.dataset.tone=tone;
+}
+function message(text){
+ hint.textContent=text;
+ hint.hidden=!text;
+}
+function controls(){
+ const pending=!!candidate;
+ check.hidden=false;
+ check.disabled=busy;
+ download.hidden=busy||pending||!latest||ready;
+ apply.hidden=!pending;
+ apply.disabled=busy;
+ apply.textContent=confirmed?'저장 후 업데이트':'업데이트 적용';
+ warning.hidden=!pending;
+ install.hidden=busy||!ready||!!installed||standalone();
+ launch.hidden=busy||pending||!ready;
+ el('install-progress-wrap').hidden=!busy;
+}
+function progress(label,detail='',percent=null){
+ el('install-progress-label').textContent=label;
+ el('install-progress-text').textContent=detail;
+ if(percent==null)bar.removeAttribute('value');else bar.value=percent;
+}
+function guidance(){
+ const ua=navigator.userAgent;
+ if(/iPhone|iPad|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+  return 'Safari에서 앱을 열고 공유 메뉴에서 홈 화면에 추가를 선택하세요.';
+ if(/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Edg/.test(ua))
+  return 'Safari에서 앱을 열고 파일 메뉴에서 Dock에 추가를 선택하세요.';
+ return '브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택하세요. 이미 설치했다면 앱 목록에서 열 수 있습니다.';
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;installed=false;controls()});
+window.addEventListener('appinstalled',()=>{installed=true;installEvent=null;message('앱을 설치했습니다.');controls()});
+install.onclick=async()=>{
+ if(!installEvent){message(guidance());return}
+ const prompt=installEvent;installEvent=null;install.disabled=true;
+ try{
+  const result=await prompt.prompt();
+  const choice=await (prompt.userChoice||result);
+  if(!installed)message(choice?.outcome==='accepted'?'설치가 시작됐습니다. 앱 목록에서 확인하세요.':guidance());
+ }catch{message(guidance())}finally{install.disabled=false}
+};
+async function fetchLatest(){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  const response=await fetch('./pwa-release.json',{cache:'no-store',redirect:'error',signal:controller.signal});
+  if(!response.ok)throw Error();
+  const data=await response.json(),revision=data.release??data.revision;
+  if(!valid(revision)||(data.revision!=null&&data.revision!==revision))throw Error();
+  el('install-server').textContent='공개 버전 '+display(revision);
+  el('install-server').hidden=false;
+  return revision;
+ }catch{throw Error('서버의 버전을 확인하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.')}
+ finally{clearTimeout(timer)}
+}
+function owned(reg){
+ if(!reg)return;
+ if(reg.scope!==scope||[reg.active,reg.installing,reg.waiting].some(w=>w&&w.scriptURL!==scope+'sw.js'))
+  throw Error('다른 앱이 이 주소를 사용하고 있습니다. 앱 주소를 확인하세요.');
+ return reg;
+}
+async function inspect(){
+ latest='';
+ el('install-server').hidden=true;
+ latest=await fetchLatest();
+ registration=owned(await sw.getRegistration(scope));
+ // Cache names describe downloaded files only. Never infer home-screen installation.
+ const prefix='velvitty-pwa:efx:'+encodeURIComponent(scope)+':';
+ const keys=await window.caches?.keys().catch(()=>[])||[];
+ const revisions=keys.filter(k=>k.startsWith(prefix)&&/^[0-9a-f]{16}:shell$/.test(k.slice(prefix.length))).map(k=>k.slice(prefix.length,prefix.length+16));
+ const saved=registration?.active&&revisions.length===1?revisions[0]:'';
+ el('install-local').textContent=saved?'저장된 파일 '+display(saved):registration?.active?'앱 파일 확인 필요':'처음 설치';
+ download.textContent=registration?.waiting?'업데이트 준비':!registration?.active?'설치 파일 받기':saved===latest?'오프라인 준비 확인':'업데이트 받기';
+ note(registration?.waiting?'새 버전이 대기 중입니다. 파일을 확인한 뒤 적용하세요.':
+  !registration?.active?'앱을 설치하려면 먼저 이 기기에 필요한 파일을 저장하세요.':
+  saved===latest?'최신 버전의 파일이 있습니다. 오프라인 사용 준비 상태를 확인할 수 있습니다.':
+  '공개 버전을 확인했습니다. 필요한 파일을 내려받아 주세요.');
+}
+function ask(worker,type){
+ return new Promise((resolve,reject)=>{
+  const channel=new MessageChannel();
+  let timer;
+  function finish(error,value){
+   clearTimeout(timer);channel.port1.close();
+   if(error)reject(error);else resolve(value);
+  }
+  function reset(){
+   clearTimeout(timer);
+   timer=setTimeout(()=>finish(Error('응답 시간이 초과됐습니다. 다시 확인해 주세요.')),type==='PREPARE'?180000:75000);
+  }
+  reset();
+  channel.port1.onmessageerror=()=>finish(Error('응답을 읽을 수 없습니다.'));
+  channel.port1.onmessage=({data})=>{
+   if(type==='YEONY_SAVE_AND_APPLY'){
+    finish(data?.ok?null:Error(data?.message||'열린 작업을 저장한 뒤 다시 시도하세요.'));return;
+   }
+   if(data?.state==='incomplete'){finish(Error(data.reason||'저장 공간과 연결 상태를 확인하세요.'));return}
+   if(!valid(data?.version)||data.version!==latest){finish(Error('배포 파일이 변경되었습니다. 업데이트를 다시 확인하세요.'));return}
+   if(data.state==='ready'){finish(null,data.version);return}
+   if(data.state==='models'&&data.total>0){
+    reset();
+    const count=Math.min(data.count,data.total);
+    const fraction=data.expected>0?Math.min(1,(data.bytes||0)/data.expected):0;
+    progress('모델 파일 저장 중',count+' / '+data.total,100*(count+fraction)/data.total);
+   }
+  };
+  try{worker.postMessage({type},[channel.port2])}catch(error){finish(error)}
+ });
+}
+async function waitFor(test,timeout){
+ const end=Date.now()+timeout;
+ while(!test()){
+  if(Date.now()>=end)throw Error('설치가 지연되고 있습니다. 잠시 뒤 다시 확인하세요.');
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+}
+async function prepare(){
+ latest=await fetchLatest();
+ let reg=owned(await sw.getRegistration(scope));
+ if(!reg)reg=owned(await sw.register('./sw.js',{scope,updateViaCache:'none'}));
+ else if(!reg.installing)await reg.update();
+ registration=reg;
+ await waitFor(()=>!reg.installing&&(reg.waiting||reg.active?.state==='activated'),120000);
+ const worker=owned(reg).waiting||reg.active;
+ progress('오프라인 파일 확인 중');
+ await ask(worker,'PREPARE');
+ if(worker===reg.waiting&&worker.state==='installed'){
+  candidate=worker;
+  note('새 버전 준비 완료 · '+display(latest),'ok');
+ }else complete(worker);
+}
+function complete(worker){
+ if(worker!==registration.active||worker.state!=='activated')throw Error('버전이 변경됐습니다. 다시 확인하세요.');
+ candidate=null;ready=true;
+ el('install-local').textContent='저장된 파일 '+display(latest);
+ note('오프라인 실행 준비 완료 · '+display(latest),'ok');
+}
+async function activate(){
+ const worker=candidate;
+ if(latest!==await fetchLatest()||worker!==owned(registration).waiting||worker.state!=='installed')
+  throw Error('대기 중인 버전이 바뀌었습니다. 업데이트를 다시 확인하세요.');
+ await ask(worker,'YEONY_SAVE_AND_APPLY');
+ await waitFor(()=>worker.state==='activated',30000);
+ complete(worker);
+}
+async function run(task,label){
+ if(busy)return;
+ busy=true;confirmed=false;ready=false;
+ if(task!==activate)candidate=null;
+ message('');note(label);progress(label);controls();
+ try{await task()}
+ catch(e){
+  candidate=null;
+  note(e?.message||'저장 공간과 인터넷 연결을 확인한 뒤 다시 시도하세요.','danger');
+  download.textContent='다시 받기';
+ }finally{busy=false;controls()}
+}
+apply.onclick=()=>{
+ if(!confirmed){
+  confirmed=true;
+  note('열린 작업을 저장한 뒤 아래 버튼을 한 번 더 눌러 주세요.','warn');
+  controls();apply.focus();return;
+ }
+ run(activate,'열린 작업의 저장을 확인하고 새 버전을 적용하는 중입니다.');
+};
+download.onclick=()=>run(prepare,'설치 파일을 준비하고 있습니다.');
+check.onclick=()=>run(inspect,'공개 버전을 확인하고 있습니다.');
+if(!isSecureContext||!sw){
+ note('HTTPS와 서비스 워커를 지원하는 브라우저에서 이 페이지를 열어 주세요.','warn');
+ launch.hidden=false;return;
+}
+check.onclick();
+})();
+</script>
+</body>
+</html>
