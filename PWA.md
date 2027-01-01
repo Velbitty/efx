@@ -23,11 +23,23 @@ HTTPS 또는 localhost에서 앱을 한 번 열고 설치 메뉴에서 **오프�
 - 연결 상태만으로 실행을 막거나 작업을 덮지 마세요. 설치 시 명시한 정적 파일을 저장하고 URL 파라미터와 해시를 보존하세요. 사용자 입력, 인증 요청, 업로드, API 응답은 캐시 대상에서 제외하세요.
 - 같은 출처의 다른 앱 캐시, localStorage, IndexedDB를 삭제하지 마세요. 저장 중인 작업을 강제로 새로고침하지 마세요.
 - 배포 전 새로 설치한 창에서 실행 후 종료, 인터넷을 끈 상태에서 재실행, 작업 중 연결 해제와 복귀, 버전 변경 후 알림과 수동 업데이트를 확인하세요. PWA 작업 전후 엔진의 해시와 단일 HTML의 PWA 구간 외 바이트가 동일해야 합니다.
-- 공개본만 스위트에 연결합니다. 비공개 개발 파일과 Git 이력을 공개본에 복사하지 마세요. 앱별 스위트 빌드는 해당 공개 릴리스에서 가져옵니다.
+- 비공개 개발 파일과 Git 이력을 공개본에 복사하지 마세요.
+
+## Analog Soul 업데이트 인수인계
+
+[Analog Soul 열기](https://efx.yeon.at/analog-soul-dsp.html) · [설치 및 업데이트](https://efx.yeon.at/update.html)
+
+Creative Suite는 앱의 독립 주소로 직접 연결합니다. 앱을 Suite에 다시 묶거나 `?open=` 경유 링크를 만들지 마세요. Suite에서 설치나 업데이트를 선택하면 앱의 `/update.html`을 엽니다.
+
+1. 커밋 전에 이 저장소의 최신 `main`과 배포할 파일을 비교하세요. `CNAME`, 설치 시작 화면, `update.html`, 매니페스트와 서비스 워커의 등록 범위를 유지하세요.
+2. 공개본에서 설치 파일이 바뀌면 `python3 pwa-refresh.py`를 실행하고 `python3 pwa-refresh.py --check`로 확인하세요. `sw.js`의 `VERSION`과 `pwa-release.json`의 `revision`이 일치해야 합니다. 변경된 두 파일은 함께 커밋하세요.
+3. `update.html`은 `sw.js`의 `FILES`에 없어 위 검사로는 누락을 잡을 수 없습니다. 배포할 폴더에서 `test -s update.html`을 실행하고 브라우저에서 설치, 새 버전 확인, 업데이트 후 `/analog-soul-dsp.html` 복귀를 확인하세요.
+4. `PREPARE`가 끝나고 사용자가 적용을 확인하면 대기 중인 워커에 `YEONY_SAVE_AND_APPLY`를 보냅니다. 작업창 하나라도 저장을 확인하지 못하면 적용을 보류하세요. 실패 후 재시도와 기존 작업 복원을 확인하세요.
+5. 다음 작업자가 이어갈 수 있도록 업데이트 관련 변경을 커밋할 때 본문에 변경한 파일, 확인한 동작, 미검증 항목을 남기세요. 배포 경로나 절차가 바뀌면 이 문서도 갱신하세요.
 
 ## 이 프로젝트에서 적용하기
 
-시작 파일은 ./studio.html입니다. 빌드가 끝나면 저장소 루트에서 python3 pwa-refresh.py 를 실행하고 python3 pwa-refresh.py --check 로 확인하세요. 갱신된 sw.js와 같은 폴더의 pwa-release.json을 함께 배포하세요.
+시작 파일은 ./studio.html입니다. 위의 공개본 검사 절차를 따르세요.
 
 ## Offline use
 
